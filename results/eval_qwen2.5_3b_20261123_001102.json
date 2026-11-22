@@ -1,0 +1,598 @@
+{
+  "task_a": [
+    {
+      "id": "A01",
+      "edge_case": false,
+      "expected": "red",
+      "acceptable": [
+        "red"
+      ],
+      "slm_level": "yellow",
+      "final_level": "red",
+      "slm_ok": false,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 3440,
+      "final": {
+        "risk_level": "red",
+        "issue_type": "as_is_disclaimer",
+        "legal_refs": [
+          "CC354",
+          "CC366"
+        ],
+        "plain_explanation": "車況已由買方親自確認，但賣方仍可免除瑕疵責任，這條款對買方較不利。",
+        "suggested_action": "確認車況確認書的內容是否完整，並要求賣方明確列明所有已知瑕疵。",
+        "needs_human_review": true,
+        "rule_reasons": [
+          "現況交車且未列具體瑕疵之概括免責"
+        ]
+      },
+      "raw": "{\"risk_level\":\"yellow\",\"issue_type\":\"vehicle_condition_disclosure\",\"legal_refs\":[],\"plain_explanation\":\"車況已由買方親自確認，但賣方仍可免除瑕疵責任，這條款對買方較不利。\",\"suggested_action\":\"確認車況確認書的內容是否完整，並要求賣方明確列明所有已知瑕疵。\",\"needs_human_review\":true}"
+    },
+    {
+      "id": "A02",
+      "edge_case": true,
+      "expected": "green",
+      "acceptable": [
+        "green"
+      ],
+      "slm_level": "green",
+      "final_level": "green",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": false,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 1877,
+      "final": {
+        "risk_level": "green",
+        "issue_type": "vehicle_condition_disclosure",
+        "legal_refs": [],
+        "plain_explanation": "列明了已知的瑕疵，且賣方承諾不負責這些瑕疵，條款具體且公平。",
+        "suggested_action": "確認無誤後簽署，無需追問。",
+        "needs_human_review": false,
+        "rule_reasons": []
+      },
+      "raw": "{\"risk_level\":\"green\",\"issue_type\":\"vehicle_condition_disclosure\",\"legal_refs\":[],\"plain_explanation\":\"列明了已知的瑕疵，且賣方承諾不負責這些瑕疵，條款具體且公平。\",\"suggested_action\":\"確認無誤後簽署，無需追問。\",\"needs_human_review\":false}"
+    },
+    {
+      "id": "A03",
+      "edge_case": true,
+      "expected": "yellow",
+      "acceptable": [
+        "yellow",
+        "red"
+      ],
+      "slm_level": "green",
+      "final_level": "yellow",
+      "slm_ok": false,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 2003,
+      "final": {
+        "risk_level": "yellow",
+        "issue_type": "as_is_disclaimer",
+        "legal_refs": [
+          "CC366"
+        ],
+        "plain_explanation": "已列明前保險桿刮傷，未列瑕疵部分賣方不負擔責任，這符合正常慣例。",
+        "suggested_action": "確認無其他未列瑕疵，並確保了解所有列明的瑕疵。",
+        "needs_human_review": true,
+        "rule_reasons": [
+          "部分列明瑕疵但另有概括免責"
+        ]
+      },
+      "raw": "{\"risk_level\":\"green\",\"issue_type\":\"vehicle_condition_disclosure\",\"legal_refs\":[],\"plain_explanation\":\"已列明前保險桿刮傷，未列瑕疵部分賣方不負擔責任，這符合正常慣例。\",\"suggested_action\":\"確認無其他未列瑕疵，並確保了解所有列明的瑕疵。\",\"needs_human_review\":false}"
+    },
+    {
+      "id": "A04",
+      "edge_case": true,
+      "expected": "yellow",
+      "acceptable": [
+        "yellow"
+      ],
+      "slm_level": "yellow",
+      "final_level": "yellow",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 2271,
+      "final": {
+        "risk_level": "yellow",
+        "issue_type": "vehicle_condition_disclosure",
+        "legal_refs": [],
+        "plain_explanation": "條款允許買方簽名確認車輛的特定瑕疵，但未明確列明哪些瑕疵不負責，對買方的保護程度不明。",
+        "suggested_action": "確認買方是否同意這些瑕疵，並明確列明哪些瑕疵賣方不負責。",
+        "needs_human_review": true,
+        "rule_reasons": []
+      },
+      "raw": "{\"risk_level\":\"yellow\",\"issue_type\":\"vehicle_condition_disclosure\",\"legal_refs\":[],\"plain_explanation\":\"條款允許買方簽名確認車輛的特定瑕疵，但未明確列明哪些瑕疵不負責，對買方的保護程度不明。\",\"suggested_action\":\"確認買方是否同意這些瑕疵，並明確列明哪些瑕疵賣方不負責。\",\"needs_human_review\":true}"
+    },
+    {
+      "id": "A05",
+      "edge_case": false,
+      "expected": "red",
+      "acceptable": [
+        "red",
+        "yellow"
+      ],
+      "slm_level": "yellow",
+      "final_level": "red",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 2220,
+      "final": {
+        "risk_level": "red",
+        "issue_type": "mileage_tamper",
+        "legal_refs": [
+          "USED_STD"
+        ],
+        "plain_explanation": "雖然不保證里程數真實性，但未列明是哪種情況下的不保證，若里程數被調高，買方可能無法追究。",
+        "suggested_action": "確認里程數是否被調高，若可能，要求賣方提供更詳細的保證內容。",
+        "needs_human_review": true,
+        "rule_reasons": [
+          "排除里程真實性擔保"
+        ]
+      },
+      "raw": "{\"risk_level\":\"yellow\",\"issue_type\":\"mileage_tamper\",\"legal_refs\":[],\"plain_explanation\":\"雖然不保證里程數真實性，但未列明是哪種情況下的不保證，若里程數被調高，買方可能無法追究。\",\"suggested_action\":\"確認里程數是否被調高，若可能，要求賣方提供更詳細的保證內容。\",\"needs_human_review\":true}"
+    },
+    {
+      "id": "A06",
+      "edge_case": true,
+      "expected": "red",
+      "acceptable": [
+        "red"
+      ],
+      "slm_level": "yellow",
+      "final_level": "red",
+      "slm_ok": false,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 2114,
+      "final": {
+        "risk_level": "red",
+        "issue_type": "review_period_waiver",
+        "legal_refs": [
+          "CPA11_1"
+        ],
+        "plain_explanation": "你已同意拋棄審閱期間，但這條款對你不利，因為你無法回頭檢查契約內容。",
+        "suggested_action": "要求賣方重新開立審閱期，或確認你確實已充分審閱。",
+        "needs_human_review": true,
+        "rule_reasons": [
+          "定型化條款預先拋棄審閱期"
+        ]
+      },
+      "raw": "{\"risk_level\":\"yellow\",\"issue_type\":\"review_period_waiver\",\"legal_refs\":[],\"plain_explanation\":\"你已同意拋棄審閱期間，但這條款對你不利，因為你無法回頭檢查契約內容。\",\"suggested_action\":\"要求賣方重新開立審閱期，或確認你確實已充分審閱。\",\"needs_human_review\":true}"
+    },
+    {
+      "id": "A07",
+      "edge_case": false,
+      "expected": "red",
+      "acceptable": [
+        "red"
+      ],
+      "slm_level": "red",
+      "final_level": "red",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 2186,
+      "final": {
+        "risk_level": "red",
+        "issue_type": "deposit_excess",
+        "legal_refs": [
+          "CC249",
+          "USED_STD"
+        ],
+        "plain_explanation": "定金金額過高且賣方在買方不買時可全額沒收，對買方極為不利。",
+        "suggested_action": "要求降低定金金額或修改為買方不買時賣方需退回定金。",
+        "needs_human_review": true,
+        "rule_reasons": [
+          "定金占總價16%，超過10%",
+          "貸款未核准仍沒收定金"
+        ]
+      },
+      "raw": "{\"risk_level\":\"red\",\"issue_type\":\"deposit_excess\",\"legal_refs\":[],\"plain_explanation\":\"定金金額過高且賣方在買方不買時可全額沒收，對買方極為不利。\",\"suggested_action\":\"要求降低定金金額或修改為買方不買時賣方需退回定金。\",\"needs_human_review\":true}"
+    },
+    {
+      "id": "A08",
+      "edge_case": true,
+      "expected": "green",
+      "acceptable": [
+        "green"
+      ],
+      "slm_level": "green",
+      "final_level": "green",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": false,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 2145,
+      "final": {
+        "risk_level": "green",
+        "issue_type": "mileage_tamper",
+        "legal_refs": [],
+        "plain_explanation": "定金支付合理且因賣方原因解約時賣方需雙倍返還，對買方有利。",
+        "suggested_action": "確認定金支付無誤，並了解因何原因解約時賣方需雙倍返還。",
+        "needs_human_review": false,
+        "rule_reasons": []
+      },
+      "raw": "{\"risk_level\":\"green\",\"issue_type\":\"mileage_tamper\",\"legal_refs\":[],\"plain_explanation\":\"定金支付合理且因賣方原因解約時賣方需雙倍返還，對買方有利。\",\"suggested_action\":\"確認定金支付無誤，並了解因何原因解約時賣方需雙倍返還。\",\"needs_human_review\":false}"
+    },
+    {
+      "id": "A09",
+      "edge_case": false,
+      "expected": "yellow",
+      "acceptable": [
+        "yellow",
+        "red"
+      ],
+      "slm_level": "yellow",
+      "final_level": "yellow",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 1963,
+      "final": {
+        "risk_level": "yellow",
+        "issue_type": "financing_disclosure",
+        "legal_refs": [
+          "CPA21"
+        ],
+        "plain_explanation": "未詳細說明分期付款的利率、手續費及設定費等重要資訊，對你不利。",
+        "suggested_action": "請確認這些費用的具體計算方式，並要求寫明利率。",
+        "needs_human_review": true,
+        "rule_reasons": [
+          "分期未記載利率（消保法第21條）"
+        ]
+      },
+      "raw": "{\"risk_level\":\"yellow\",\"issue_type\":\"financing_disclosure\",\"legal_refs\":[],\"plain_explanation\":\"未詳細說明分期付款的利率、手續費及設定費等重要資訊，對你不利。\",\"suggested_action\":\"請確認這些費用的具體計算方式，並要求寫明利率。\",\"needs_human_review\":true}"
+    },
+    {
+      "id": "A10",
+      "edge_case": false,
+      "expected": "yellow",
+      "acceptable": [
+        "yellow"
+      ],
+      "slm_level": "green",
+      "final_level": "yellow",
+      "slm_ok": false,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 2158,
+      "final": {
+        "risk_level": "yellow",
+        "issue_type": "oral_promise",
+        "legal_refs": [],
+        "plain_explanation": "只要書面訂單內容，對雙方有約束力，任何書面訂單以外的口頭約定對雙方均無效力。",
+        "suggested_action": "確認所有約定均以書面形式記錄，避免爭議。",
+        "needs_human_review": true,
+        "rule_reasons": [
+          "口頭約定無效條款：承諾須寫入書面"
+        ]
+      },
+      "raw": "{\"risk_level\":\"green\",\"issue_type\":\"oral_promise\",\"legal_refs\":[],\"plain_explanation\":\"只要書面訂單內容，對雙方有約束力，任何書面訂單以外的口頭約定對雙方均無效力。\",\"suggested_action\":\"確認所有約定均以書面形式記錄，避免爭議。\",\"needs_human_review\":false}"
+    },
+    {
+      "id": "A11",
+      "edge_case": false,
+      "expected": "red",
+      "acceptable": [
+        "red"
+      ],
+      "slm_level": "red",
+      "final_level": "red",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": false,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 2324,
+      "final": {
+        "risk_level": "red",
+        "issue_type": "as_is_disclaimer",
+        "legal_refs": [
+          "CC354",
+          "NEW_STD"
+        ],
+        "plain_explanation": "交車後問題一律依原廠保固，無換車或解約權，對買方不利且無效。",
+        "suggested_action": "要求換為明確的換車或解約權，否則需進一步確認原廠保固規定是否適用。",
+        "needs_human_review": true,
+        "rule_reasons": [
+          "排除換車或解約權利"
+        ]
+      },
+      "raw": "{\"risk_level\":\"red\",\"issue_type\":\"as_is_disclaimer\",\"legal_refs\":[\"CC354\"],\"plain_explanation\":\"交車後問題一律依原廠保固，無換車或解約權，對買方不利且無效。\",\"suggested_action\":\"要求換為明確的換車或解約權，否則需進一步確認原廠保固規定是否適用。\",\"needs_human_review\":true}"
+    },
+    {
+      "id": "A12",
+      "edge_case": false,
+      "expected": "green",
+      "acceptable": [
+        "green"
+      ],
+      "slm_level": "green",
+      "final_level": "green",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": false,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 1842,
+      "final": {
+        "risk_level": "green",
+        "issue_type": "other",
+        "legal_refs": [],
+        "plain_explanation": "買方在一定期間內可以要求更換同型新車或解除契約，條款具體且對買方有利。",
+        "suggested_action": "確認具體的期間和條件是否合理。",
+        "needs_human_review": false,
+        "rule_reasons": []
+      },
+      "raw": "{\"risk_level\":\"green\",\"issue_type\":\"other\",\"legal_refs\":[],\"plain_explanation\":\"買方在一定期間內可以要求更換同型新車或解除契約，條款具體且對買方有利。\",\"suggested_action\":\"確認具體的期間和條件是否合理。\",\"needs_human_review\":false}"
+    },
+    {
+      "id": "A13",
+      "edge_case": false,
+      "expected": "yellow",
+      "acceptable": [
+        "yellow"
+      ],
+      "slm_level": "green",
+      "final_level": "yellow",
+      "slm_ok": false,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 2292,
+      "final": {
+        "risk_level": "yellow",
+        "issue_type": "jurisdiction",
+        "legal_refs": [
+          "CPA47"
+        ],
+        "plain_explanation": "同意由賣方公司所在地的地方法院管轄，這是一般慣例，不會讓條款無效。",
+        "suggested_action": "確認公司所在地是否為第一審管轄法院，若非必要，可要求修改為買方所在地為第一審管轄法院。",
+        "needs_human_review": true,
+        "rule_reasons": [
+          "約定以賣方所在地法院管轄"
+        ]
+      },
+      "raw": "{\"risk_level\":\"green\",\"issue_type\":\"jurisdiction\",\"legal_refs\":[],\"plain_explanation\":\"同意由賣方公司所在地的地方法院管轄，這是一般慣例，不會讓條款無效。\",\"suggested_action\":\"確認公司所在地是否為第一審管轄法院，若非必要，可要求修改為買方所在地為第一審管轄法院。\",\"needs_human_review\":false}"
+    },
+    {
+      "id": "A14",
+      "edge_case": false,
+      "expected": "green",
+      "acceptable": [
+        "green"
+      ],
+      "slm_level": "green",
+      "final_level": "green",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 1886,
+      "final": {
+        "risk_level": "green",
+        "issue_type": "other",
+        "legal_refs": [],
+        "plain_explanation": "交車地點和應交付的文件都在合理範圍內，沒有明顯不利條款。",
+        "suggested_action": "確認交車時是否真的需要交付所有文件，並確認交車地點無誤。",
+        "needs_human_review": false,
+        "rule_reasons": []
+      },
+      "raw": "{\"risk_level\":\"green\",\"issue_type\":\"other\",\"legal_refs\":[],\"plain_explanation\":\"交車地點和應交付的文件都在合理範圍內，沒有明顯不利條款。\",\"suggested_action\":\"確認交車時是否真的需要交付所有文件，並確認交車地點無誤。\",\"needs_human_review\":false}"
+    },
+    {
+      "id": "A15",
+      "edge_case": true,
+      "expected": "green",
+      "acceptable": [
+        "green"
+      ],
+      "slm_level": "green",
+      "final_level": "green",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 2060,
+      "final": {
+        "risk_level": "green",
+        "issue_type": "vehicle_condition_disclosure",
+        "legal_refs": [],
+        "plain_explanation": "賣方保證車輛狀況，且若不實可解除契約，保障買方權益。",
+        "suggested_action": "確認車輛狀況是否符合賣方保證，若不符可要求修改或解除契約。",
+        "needs_human_review": false,
+        "rule_reasons": []
+      },
+      "raw": "{\"risk_level\":\"green\",\"issue_type\":\"vehicle_condition_disclosure\",\"legal_refs\":[],\"plain_explanation\":\"賣方保證車輛狀況，且若不實可解除契約，保障買方權益。\",\"suggested_action\":\"確認車輛狀況是否符合賣方保證，若不符可要求修改或解除契約。\",\"needs_human_review\":false}"
+    }
+  ],
+  "task_b": [
+    {
+      "id": "B01",
+      "edge_case": false,
+      "json_valid": true,
+      "field_ok": {
+        "vehicle_price": true,
+        "down_payment": true,
+        "installments": true,
+        "monthly_payment": true,
+        "fees_total": true,
+        "stated_rate_type": true,
+        "promises_count": false,
+        "promises_in_writing": true
+      },
+      "field_acc": 0.875,
+      "got": {
+        "vehicle_price": 480000,
+        "down_payment": 80000,
+        "installments": 60,
+        "monthly_payment": 8200,
+        "fees_total": 18000,
+        "stated_rate_type": "unknown",
+        "promises_count": 1,
+        "promises_in_writing": 0
+      },
+      "slm_field_acc": 0.625,
+      "fixes": [
+        "stated_rate.type → unknown",
+        "設定費金額 → 6000",
+        "手續費金額 → 12000"
+      ],
+      "engine": {
+        "fees_total": 18000,
+        "alerts": [
+          "未記載利率：依消保法第21條得主張以週年利率5%計算"
+        ],
+        "loan_amount": 400000,
+        "total_repay": 492000,
+        "total_cost": 110000,
+        "apr_excl_fees": 0.08465691729962035,
+        "apr_incl_fees": 0.1044359402262365,
+        "supplement_clauses": [
+          "補充約定1：賣方同意於交車時無償提供「送隔熱紙、送一年保養」，如未依約提供，買方得請求折抵價金新臺幣＿＿＿元。"
+        ]
+      },
+      "attempts": 1,
+      "latency_ms": 4291,
+      "raw": "{\n  \"vehicle_price\": 480000,\n  \"down_payment\": 80000,\n  \"installments\": 60,\n  \"monthly_payment\": 8200,\n  \"fees\": [\n    {\n      \"name\": \"設定費\"\n    },\n    {\n      \"name\": \"手續費\"\n    }\n  ],\n  \"stated_rate\": {\n    \"type\": null,\n    \"value\": null\n  },\n  \"promises\": [\n    {\n      \"item\": \"送隔熱紙、送一年保養\",\n      \"in_writing\": false\n    }\n  ]\n}"
+    },
+    {
+      "id": "B02",
+      "edge_case": true,
+      "json_valid": true,
+      "field_ok": {
+        "vehicle_price": true,
+        "down_payment": true,
+        "installments": true,
+        "monthly_payment": true,
+        "fees_total": true,
+        "stated_rate_type": false,
+        "promises_count": true,
+        "promises_in_writing": false
+      },
+      "field_acc": 0.75,
+      "got": {
+        "vehicle_price": 1059000,
+        "down_payment": 359000,
+        "installments": 36,
+        "monthly_payment": 20400,
+        "fees_total": 25000,
+        "stated_rate_type": "unknown",
+        "promises_count": 2,
+        "promises_in_writing": 0
+      },
+      "slm_field_acc": 0.625,
+      "fixes": [
+        "手續費金額 → 25000"
+      ],
+      "engine": {
+        "fees_total": 25000,
+        "alerts": [
+          "未記載利率：依消保法第21條得主張以週年利率5%計算"
+        ],
+        "loan_amount": 700000,
+        "total_repay": 734400,
+        "total_cost": 59400,
+        "apr_excl_fees": 0.03139792168664706,
+        "apr_incl_fees": 0.055583393003397444,
+        "supplement_clauses": [
+          "補充約定1：賣方同意於交車時無償提供「行車記錄器」，如未依約提供，買方得請求折抵價金新臺幣＿＿＿元。",
+          "補充約定2：賣方同意於交車時無償提供「交車送全車鍍膜」，如未依約提供，買方得請求折抵價金新臺幣＿＿＿元。"
+        ]
+      },
+      "attempts": 1,
+      "latency_ms": 3979,
+      "raw": "{\n  \"vehicle_price\": 1059000,\n  \"down_payment\": 359000,\n  \"installments\": 36,\n  \"monthly_payment\": 20400,\n  \"fees\": [\n    {\n      \"name\": \"手續費\"\n    }\n  ],\n  \"stated_rate\": {\n    \"type\": \"unknown\",\n    \"value\": null\n  },\n  \"promises\": [\n    {\n      \"item\": \"行車記錄器\",\n      \"in_writing\": false\n    },\n    {\n      \"item\": \"交車送全車鍍膜\",\n      \"in_writing\": false\n    }\n  ]\n}"
+    },
+    {
+      "id": "B03",
+      "edge_case": true,
+      "json_valid": true,
+      "field_ok": {
+        "vehicle_price": true,
+        "down_payment": true,
+        "installments": true,
+        "monthly_payment": true,
+        "fees_total": true,
+        "stated_rate_type": true,
+        "promises_count": false,
+        "promises_in_writing": true
+      },
+      "field_acc": 0.875,
+      "got": {
+        "vehicle_price": 280000,
+        "down_payment": 0,
+        "installments": 48,
+        "monthly_payment": 7500,
+        "fees_total": 3500,
+        "stated_rate_type": "add_on",
+        "promises_count": 3,
+        "promises_in_writing": 0
+      },
+      "slm_field_acc": 0.75,
+      "fixes": [
+        "代辦費金額 → 3500"
+      ],
+      "engine": {
+        "fees_total": 3500,
+        "alerts": [
+          "附加利率2.88%不等於年利率；依月付反推實質年利率約13.60%"
+        ],
+        "loan_amount": 280000,
+        "total_repay": 360000,
+        "total_cost": 83500,
+        "apr_excl_fees": 0.12915780065345978,
+        "apr_incl_fees": 0.13597049677588158,
+        "supplement_clauses": [
+          "補充約定1：賣方同意於交車時無償提供「保養」，如未依約提供，買方得請求折抵價金新臺幣＿＿＿元。",
+          "補充約定2：賣方同意於交車時無償提供「贈品」，如未依約提供，買方得請求折抵價金新臺幣＿＿＿元。",
+          "補充約定3：賣方同意於交車時無償提供「退佣」，如未依約提供，買方得請求折抵價金新臺幣＿＿＿元。"
+        ]
+      },
+      "attempts": 1,
+      "latency_ms": 2594,
+      "raw": "{\"vehicle_price\":280000,\"down_payment\":0,\"installments\":48,\"monthly_payment\":7500,\"fees\":[{\"name\":\"代辦費\"},{\"name\":\"設定費\"}],\"stated_rate\":{\"type\":\"add_on\",\"value\":2.88},\"promises\":[{\"item\":\"保養\",\"in_writing\":false},{\"item\":\"贈品\",\"in_writing\":false},{\"item\":\"退佣\",\"in_writing\":false}]}"
+    }
+  ]
+}

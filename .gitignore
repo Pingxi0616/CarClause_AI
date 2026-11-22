@@ -1,0 +1,9 @@
+# Office 暫存鎖定檔
+~$*
+.~lock.*
+# Python
+__pycache__/
+*.pyc
+# mock 模式只是流程測試，不是模型成績
+results/*mock*
+.DS_Store

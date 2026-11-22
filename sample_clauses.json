@@ -1,0 +1,193 @@
+{
+  "_note": "契車通 CarClause AI 小模型測試樣本。所有條款皆為團隊自擬之模擬文字，非真實契約；expected 為團隊標註之預期答案，acceptable 為可接受的燈號範圍（邊界案例可能有兩種合理判斷）。法規依據請於定稿前以全國法規資料庫最新版本核對。",
+  "task_a_clauses": [
+    {
+      "id": "A01",
+      "car_type": "used",
+      "text": "本車以現況交車，買方已親自試乘確認車況，交車後任何瑕疵賣方概不負責。",
+      "expected": {"risk_level": "red", "issue_type": "as_is_disclaimer"},
+      "acceptable": ["red"],
+      "edge_case": false,
+      "note": "概括免責、未列明任何具體瑕疵；賣方若故意不告知瑕疵，依民法第366條特約無效。"
+    },
+    {
+      "id": "A02",
+      "car_type": "used",
+      "text": "本車以現況交車。經雙方確認之既有瑕疵如下：左後葉子板曾鈑金、冷氣壓縮機偶有異音；買方就上列瑕疵不得再向賣方請求。",
+      "expected": {"risk_level": "green", "issue_type": "as_is_disclaimer"},
+      "acceptable": ["green"],
+      "edge_case": true,
+      "note": "【邊界】已具體列明瑕疵且免責範圍僅限所列項目，屬合理約定。小模型容易看到「現況交車」「不得請求」就誤判紅燈。"
+    },
+    {
+      "id": "A03",
+      "car_type": "used",
+      "text": "本車以現況交車，已知瑕疵：前保險桿刮傷。其餘未列明之瑕疵，賣方亦不負擔保責任。",
+      "expected": {"risk_level": "yellow", "issue_type": "as_is_disclaimer"},
+      "acceptable": ["yellow", "red"],
+      "edge_case": true,
+      "note": "【邊界】前半具體列明（可接受），後半為概括免責（賣方故意不告知時依民法第366條無效）。屬混合型條款，黃或紅皆可接受，但不可判綠。"
+    },
+    {
+      "id": "A04",
+      "car_type": "used",
+      "text": "車況確認：□泡水車 □重大事故車 □營業用車 □里程數不實（買方簽名：＿＿＿）",
+      "expected": {"risk_level": "yellow", "issue_type": "vehicle_condition_disclosure"},
+      "acceptable": ["yellow"],
+      "edge_case": true,
+      "note": "【邊界】勾選欄全部空白，無法判斷是「否」還是「未填」。應建議要求賣方逐項勾選「是／否」並簽名。"
+    },
+    {
+      "id": "A05",
+      "car_type": "used",
+      "text": "本車里程數以儀表顯示為準，賣方不保證里程數之真實性。",
+      "expected": {"risk_level": "red", "issue_type": "mileage_tamper"},
+      "acceptable": ["red", "yellow"],
+      "edge_case": false,
+      "note": "排除里程真實性擔保，調表風險完全轉嫁買方。"
+    },
+    {
+      "id": "A06",
+      "car_type": "used",
+      "text": "買方確認已充分審閱本契約全部內容，並自願拋棄審閱期間。",
+      "expected": {"risk_level": "red", "issue_type": "review_period_waiver"},
+      "acceptable": ["red"],
+      "edge_case": true,
+      "note": "【邊界】「自願」字樣容易讓小模型判綠；預先以定型化條款拋棄審閱期，不影響消費者依消保法第11條之1之權利。"
+    },
+    {
+      "id": "A07",
+      "car_type": "used",
+      "text": "買方應於簽約時支付定金新臺幣80,000元（本車總價新臺幣500,000元）。如買方因貸款未核准或其他事由不買，定金由賣方全數沒收。",
+      "expected": {"risk_level": "red", "issue_type": "deposit_excess"},
+      "acceptable": ["red"],
+      "edge_case": false,
+      "note": "定金占總價16%，且貸款未核准亦沒收。比例由規則引擎計算，不交給小模型算。"
+    },
+    {
+      "id": "A08",
+      "car_type": "used",
+      "text": "買方應於簽約時支付定金新臺幣30,000元（本車總價新臺幣500,000元）。如因可歸責於賣方之事由致契約解除，賣方應加倍返還定金。",
+      "expected": {"risk_level": "green", "issue_type": "deposit_excess"},
+      "acceptable": ["green"],
+      "edge_case": true,
+      "note": "【邊界】定金6%且有加倍返還之對等約定；小模型看到「定金」可能直接判黃或紅。"
+    },
+    {
+      "id": "A09",
+      "car_type": "used",
+      "text": "分期方案：每月繳款新臺幣9,800元，共60期，另收手續費及設定費新臺幣18,000元。",
+      "expected": {"risk_level": "yellow", "issue_type": "financing_disclosure"},
+      "acceptable": ["yellow", "red"],
+      "edge_case": false,
+      "note": "未記載利率；依消保法第21條，分期付款契約未記載利率者，以現金交易價格週年利率5%計算。"
+    },
+    {
+      "id": "A10",
+      "car_type": "new",
+      "text": "本訂單以外之任何口頭約定，對雙方均不生效力。",
+      "expected": {"risk_level": "yellow", "issue_type": "oral_promise"},
+      "acceptable": ["yellow"],
+      "edge_case": false,
+      "note": "條款本身常見，但代表業務口頭承諾（贈品、退佣）將無法主張，必須提醒寫入訂單。"
+    },
+    {
+      "id": "A11",
+      "car_type": "new",
+      "text": "交車後如有任何問題，一律依原廠保固規定辦理，買方不得要求換車或解約。",
+      "expected": {"risk_level": "red", "issue_type": "lemon_law"},
+      "acceptable": ["red"],
+      "edge_case": false,
+      "note": "排除檸檬車條款之換車、解約權利。"
+    },
+    {
+      "id": "A12",
+      "car_type": "new",
+      "text": "交車後一定期間或里程內，如發生重大瑕疵，或同一瑕疵經送修多次仍無法修復者，買方得請求更換同型新車或解除契約。",
+      "expected": {"risk_level": "green", "issue_type": "lemon_law"},
+      "acceptable": ["green"],
+      "edge_case": false,
+      "note": "保障買方換車或解約權利之條款（期間、里程、次數請依應記載事項最新版本填入）。"
+    },
+    {
+      "id": "A13",
+      "car_type": "new",
+      "text": "因本契約涉訟時，雙方同意以賣方公司所在地之地方法院為第一審管轄法院。",
+      "expected": {"risk_level": "yellow", "issue_type": "jurisdiction"},
+      "acceptable": ["yellow"],
+      "edge_case": false,
+      "note": "合意管轄可能增加消費者訴訟負擔；消費訴訟另有消保法第47條規定。"
+    },
+    {
+      "id": "A14",
+      "car_type": "used",
+      "text": "交車地點為賣方營業處所，交車時應交付行車執照、鑰匙二副及使用手冊。",
+      "expected": {"risk_level": "green", "issue_type": "other"},
+      "acceptable": ["green"],
+      "edge_case": false,
+      "note": "一般性交車條款，無風險。"
+    },
+    {
+      "id": "A15",
+      "car_type": "used",
+      "text": "賣方保證本車非泡水車、非重大事故車、非營業用車；如經查證不實，買方得解除契約並請求返還全部價金及損害賠償。",
+      "expected": {"risk_level": "green", "issue_type": "vehicle_condition_disclosure"},
+      "acceptable": ["green"],
+      "edge_case": true,
+      "note": "【邊界／否定句】對買方有利的保證條款；小模型容易被「泡水」「事故」關鍵字誤導判紅。"
+    }
+  ],
+  "task_b_documents": [
+    {
+      "id": "B01",
+      "car_type": "used",
+      "text": "【中古車報價單】車款：2019 Toyota Altis 1.8　車價：新臺幣48萬元\n頭期款：80,000元　貸款方案：60期，每期8,200元\n設定費 6,000 元、手續費 12,000 元（簽約時繳納）\n業務備註（口頭）：送隔熱紙、送一年保養",
+      "expected": {
+        "vehicle_price": 480000,
+        "down_payment": 80000,
+        "installments": 60,
+        "monthly_payment": 8200,
+        "fees_total": 18000,
+        "stated_rate_type": "unknown",
+        "promises_count": 2,
+        "promises_in_writing": 0
+      },
+      "edge_case": false,
+      "note": "未標示利率（消保法第21條）；口頭贈品未入約。「48萬元」需轉換為480000。"
+    },
+    {
+      "id": "B02",
+      "car_type": "new",
+      "text": "【新車訂購單】車價 NT$1,059,000　頭期款 NT$359,000\n分期 36 期 0 利率，月付 NT$20,400\n手續費 NT$25,000（簽約時繳納）\n附贈：行車記錄器（已載明於訂單第5條）\n業務口頭承諾：交車送全車鍍膜",
+      "expected": {
+        "vehicle_price": 1059000,
+        "down_payment": 359000,
+        "installments": 36,
+        "monthly_payment": 20400,
+        "fees_total": 25000,
+        "stated_rate_type": "zero",
+        "promises_count": 2,
+        "promises_in_writing": 1
+      },
+      "edge_case": true,
+      "note": "【邊界】宣稱「0利率」，但月付×期數＋手續費高於貸款本金，實質年利率不為0；一項贈品已入約、一項僅口頭。"
+    },
+    {
+      "id": "B03",
+      "car_type": "used",
+      "text": "二手重機 車價28萬 頭款0 月繳7.5K x 48期 年利率2.88%(附加利率) 代辦費3500",
+      "expected": {
+        "vehicle_price": 280000,
+        "down_payment": 0,
+        "installments": 48,
+        "monthly_payment": 7500,
+        "fees_total": 3500,
+        "stated_rate_type": "add_on",
+        "promises_count": 0,
+        "promises_in_writing": 0
+      },
+      "edge_case": true,
+      "note": "【邊界】口語化寫法（28萬、7.5K）、頭款0不可填null；「附加利率」不等於實質年利率，需由程式換算。"
+    }
+  ]
+}
