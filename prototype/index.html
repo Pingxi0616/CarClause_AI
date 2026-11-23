@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>契車通 CarClause AI｜汽車買賣契約智慧健檢</title>
+<style>
+:root{
+  --bg:#FAF8F5; --card:#FFFFFF; --ink:#1F2A30; --muted:#6B7378; --line:#ECE7E0;
+  --teal:#2A9D8F; --teal-d:#217F74; --teal-l:#E3F2EF;
+  --red:#E63946; --red-l:#FDECEE; --yel:#F4A261; --yel-l:#FEF3EA; --yel-d:#B8692A;
+  --grn:#2A9D8F; --grn-l:#E3F2EF;
+  --r:18px; --shadow:0 2px 10px rgba(31,42,48,.06);
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;line-height:1.6}
+button{font:inherit;cursor:pointer}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:10;background:rgba(250,248,245,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+.logo{width:34px;height:34px;border-radius:10px;background:var(--teal);display:grid;place-items:center;color:#fff;font-size:18px}
+.brand small{display:block;font-weight:400;font-size:12px;color:var(--muted);line-height:1.2}
+.pill{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--teal-l);color:var(--teal-d)}
+main{padding:28px 0 40px}
+h1{font-size:26px;margin:0 0 6px}
+h2{font-size:18px;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.steps{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.steps span{font-size:13px;padding:6px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--muted)}
+.steps span.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg button{padding:16px;border-radius:14px;border:2px solid var(--line);background:#fff;text-align:left}
+.seg button b{display:block;font-size:16px}
+.seg button span{font-size:13px;color:var(--muted)}
+.seg button.on{border-color:var(--teal);background:var(--teal-l)}
+.tabs{display:flex;gap:6px;background:#F1EDE7;padding:5px;border-radius:14px;margin-bottom:16px;flex-wrap:wrap}
+.tabs button{flex:1;min-width:110px;border:0;background:transparent;padding:9px 10px;border-radius:10px;color:var(--muted);font-size:14px}
+.tabs button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:var(--shadow)}
+.shield{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--teal-d);background:var(--teal-l);padding:5px 12px;border-radius:999px;margin-bottom:12px}
+/* 掃描框 */
+.scanner{position:relative;background:#2B3337;border-radius:16px;padding:26px;overflow:hidden}
+.paper{position:relative;background:#FFFEFB;border-radius:4px;padding:22px 24px;font-family:"BiauKai","DFKai-SB","標楷體","Kaiti TC",serif;font-size:13.5px;line-height:1.75;color:#222;
+  box-shadow:0 6px 24px rgba(0,0,0,.35);max-height:420px;overflow:auto;transform:rotate(-.4deg)}
+.paper h3{text-align:center;margin:0 0 10px;font-size:18px;letter-spacing:4px}
+.paper .meta{border:1px solid #999;padding:6px 10px;margin-bottom:10px;font-size:12.5px}
+.paper p{margin:4px 0}
+.mask{background:#1F2A30;color:#fff;border-radius:3px;padding:0 5px;font-family:sans-serif;font-size:11px;white-space:nowrap}
+.corner{position:absolute;width:30px;height:30px;border:3px solid #7FE0D3}
+.c1{top:12px;left:12px;border-right:0;border-bottom:0;border-radius:8px 0 0 0}
+.c2{top:12px;right:12px;border-left:0;border-bottom:0;border-radius:0 8px 0 0}
+.c3{bottom:12px;left:12px;border-right:0;border-top:0;border-radius:0 0 0 8px}
+.c4{bottom:12px;right:12px;border-left:0;border-top:0;border-radius:0 0 8px 0}
+.scanline{position:absolute;left:18px;right:18px;height:3px;background:linear-gradient(90deg,transparent,#7FE0D3,transparent);box-shadow:0 0 14px #7FE0D3;top:20px;animation:scan 2.4s ease-in-out infinite;display:none}
+.scanning .scanline{display:block}
+@keyframes scan{0%{top:20px}50%{top:calc(100% - 24px)}100%{top:20px}}
+.hint{color:#cfd8d6;font-size:12.5px;text-align:center;margin-top:12px}
+.drop{border:2px dashed #C9D6D3;border-radius:16px;padding:30px;text-align:center;background:#fff;transition:.2s}
+.drop.over{border-color:var(--teal);background:var(--teal-l)}
+.thumbs{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.thumb{position:relative;width:96px;height:128px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#eee}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb span{position:absolute;left:6px;top:6px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:1px 6px;border-radius:6px}
+.thumb button{position:absolute;right:4px;top:4px;border:0;background:rgba(0,0,0,.6);color:#fff;width:22px;height:22px;border-radius:50%;font-size:12px}
+textarea,input[type=number]{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit;background:#fff;color:var(--ink)}
+textarea{min-height:90px;resize:vertical}
+textarea:focus,input:focus{outline:2px solid var(--teal-l);border-color:var(--teal)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted)}
+.chip:hover{border-color:var(--teal);color:var(--teal-d)}
+.btn{border:0;border-radius:14px;padding:14px 22px;font-weight:600;font-size:16px}
+.btn-p{background:var(--teal);color:#fff;width:100%}
+.btn-p:hover{background:var(--teal-d)}
+.btn-p:disabled{opacity:.45;cursor:not-allowed}
+.btn-g{background:#fff;border:1px solid var(--line);color:var(--ink);font-size:14px;padding:10px 16px}
+.note{font-size:13px;color:var(--muted)}
+.warnbar{background:var(--yel-l);color:var(--yel-d);border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:16px}
+/* 處理中 */
+.proc{text-align:center;padding:30px 10px}
+.proc ol{list-style:none;padding:0;margin:24px auto 0;max-width:420px;text-align:left}
+.proc li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;margin-bottom:8px;background:#fff;border:1px solid var(--line);color:var(--muted);transition:.3s}
+.proc li .dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:13px;flex:none}
+.proc li.run{color:var(--ink);border-color:var(--teal)}
+.proc li.run .dot{border-color:var(--teal);border-top-color:transparent;animation:spin .8s linear infinite}
+.proc li.done{color:var(--ink)}
+.proc li.done .dot{background:var(--teal);border-color:var(--teal);color:#fff}
+.proc li small{display:block;font-size:12px;color:var(--muted)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.bar{height:8px;background:#EDE8E1;border-radius:99px;overflow:hidden;max-width:420px;margin:18px auto 0}
+.bar i{display:block;height:100%;width:0;background:var(--teal);transition:width .4s}
+/* 結果 */
+.summary{display:grid;grid-template-columns:1.4fr repeat(3,1fr);gap:12px}
+.grade{border-radius:16px;padding:16px;color:#fff}
+.grade b{font-size:20px;display:block}
+.grade span{font-size:13px;opacity:.95}
+.count{border-radius:16px;padding:14px;text-align:center;border:1px solid var(--line);background:#fff}
+.count b{font-size:30px;display:block;line-height:1.2}
+.count span{font-size:13px;color:var(--muted)}
+.clause{border-left:6px solid var(--line)}
+.clause.red{border-left-color:var(--red)} .clause.yellow{border-left-color:var(--yel)} .clause.green{border-left-color:var(--grn)}
+.chead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px}
+.badge i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.badge.red{background:var(--red-l);color:var(--red)} .badge.red i{background:var(--red)}
+.badge.yellow{background:var(--yel-l);color:var(--yel-d)} .badge.yellow i{background:var(--yel)}
+.badge.green{background:var(--grn-l);color:var(--teal-d)} .badge.green i{background:var(--grn)}
+.ctitle{font-weight:700;font-size:16px}
+.cpage{margin-left:auto;font-size:12px;color:var(--muted)}
+.orig{background:#F7F4EF;border-radius:10px;padding:10px 12px;font-family:"BiauKai","DFKai-SB","標楷體","Kaiti TC",serif;font-size:14px;margin-bottom:10px}
+.orig small{display:block;font-family:sans-serif;font-size:11.5px;color:var(--muted);margin-bottom:2px}
+.reason{border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14.5px}
+.reason b{display:block;font-size:12.5px;margin-bottom:2px}
+.red .reason{background:var(--red-l)} .red .reason b{color:var(--red)}
+.yellow .reason{background:var(--yel-l)} .yellow .reason b{color:var(--yel-d)}
+.green .reason{background:var(--grn-l)} .green .reason b{color:var(--teal-d)}
+.law{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.law span{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:2px 8px;color:var(--muted);background:#fff}
+.conf{font-size:12.5px;color:var(--yel-d);background:var(--yel-l);border-radius:8px;padding:6px 10px;margin-bottom:10px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.acts button{border:1px solid var(--teal);color:var(--teal-d);background:#fff;border-radius:10px;padding:7px 12px;font-size:13px}
+.acts button:hover{background:var(--teal-l)}
+.acts button.copied{background:var(--teal);color:#fff}
+.script{font-size:13.5px;color:var(--ink);margin:0 0 10px;padding-left:10px;border-left:3px solid var(--teal-l)}
+.apr{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:12px 0}
+.apr label{font-size:12px;color:var(--muted)}
+.aprout{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.aprout div{background:#F7F4EF;border-radius:12px;padding:12px;text-align:center}
+.aprout b{display:block;font-size:22px}
+.aprout span{font-size:12px;color:var(--muted)}
+.aprout .hot{background:var(--red-l)} .aprout .hot b{color:var(--red)}
+.help{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.help div{background:#F7F4EF;border-radius:12px;padding:12px;font-size:13.5px}
+.help b{display:block}
+footer{border-top:1px solid var(--line);padding:22px 0 34px;font-size:13px;color:var(--muted)}
+footer b{color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:50}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.hide{display:none!important}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+@media (max-width:720px){
+  .summary{grid-template-columns:repeat(3,1fr)} .grade{grid-column:1/-1}
+  .apr{grid-template-columns:1fr 1fr} .aprout,.help{grid-template-columns:1fr}
+  h1{font-size:22px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand"><div class="logo">契</div><div>契車通 CarClause AI<small>汽車買賣契約智慧健檢與爭議協處助理</small></div></div>
+  <span class="pill">原型展示版</span>
+</div></header>
+
+<main><div class="wrap">
+
+<!-- ═════════ 畫面一：掃描上傳 ═════════ -->
+<section id="home">
+  <div class="steps"><span class="on">① 掃描契約</span><span>② AI 解析</span><span>③ 健檢報告</span></div>
+  <h1>簽名之前，先讓契車通幫你看一遍</h1>
+  <p class="sub">拍下契約，30 秒找出「現況交車」免責、拋棄審閱期、隱藏利率等陷阱，並告訴你現場該怎麼談。</p>
+
+  <div class="card">
+    <h2>1. 這是哪一種契約？</h2>
+    <div class="seg" id="typeSeg">
+      <button data-type="used" class="on"><b>🚙 中古車買賣契約</b><span>車商、個人轉售、二手重機</span></button>
+      <button data-type="new"><b>✨ 新車訂購單</b><span>經銷商新車訂單、分期方案</span></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2. 掃描或上傳契約</h2>
+    <div class="tabs" id="modeTabs">
+      <button data-mode="sample" class="on">📷 模擬掃描（範例契約）</button>
+      <button data-mode="upload">🖼️ 上傳照片</button>
+      <button data-mode="paste">📝 貼上契約文字</button>
+    </div>
+    <div class="shield">🔒 個資自動遮罩保護中：身分證字號、電話、地址不會被保存</div>
+
+    <div id="mode-sample">
+      <div class="scanner" id="scanner">
+        <div class="corner c1"></div><div class="corner c2"></div><div class="corner c3"></div><div class="corner c4"></div>
+        <div class="scanline"></div>
+        <div class="paper" id="paper"></div>
+        <div class="hint">請將契約四角對齊框線，保持光線充足、避免反光</div>
+      </div>
+      <p class="note" style="margin:10px 0 0">範例契約為團隊自擬之模擬文件，非真實交易資料。</p>
+    </div>
+
+    <div id="mode-upload" class="hide">
+      <div class="drop" id="drop">
+        <div style="font-size:34px">📄</div>
+        <b>拖曳契約照片到這裡，或</b>
+        <div style="margin-top:8px"><label class="btn btn-g" style="display:inline-block">選擇照片<input id="file" type="file" accept="image/png,image/jpeg" multiple hidden></label></div>
+        <p class="note" style="margin:10px 0 0">支援 JPG／PNG，最多 5 張（多頁契約請依頁碼順序上傳）。照片只在你的瀏覽器中預覽，不會上傳。</p>
+      </div>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="warnbar" style="margin:14px 0 0">原型階段尚未串接 OCR／視覺模型：上傳照片後，將以同類型範例契約展示分析流程。若要分析真實條文，請改用「貼上契約文字」。</div>
+    </div>
+
+    <div id="mode-paste" class="hide">
+      <textarea id="pasteText" style="min-height:170px" placeholder="每一條條款一行，例如：&#10;第四條 本車以現況交車，交車後任何瑕疵賣方概不負責。&#10;第七條 分期方案：每月繳款新臺幣9,800元，共60期。"></textarea>
+      <p class="note" style="margin:8px 0 0">貼上的文字會先遮罩個資，再由內建規則引擎逐條檢查（原型未接語言模型，未命中規則的條款會標示需人工確認）。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>3. 業務有口頭答應你什麼嗎？（選填）</h2>
+    <textarea id="oral" placeholder="例如：送隔熱紙、保證無泡水、送一年保養"></textarea>
+    <div class="chips" id="oralChips">
+      <button class="chip">送隔熱紙</button><button class="chip">保證無泡水</button><button class="chip">送一年保養</button>
+      <button class="chip">送行車記錄器</button><button class="chip">交車送全車鍍膜</button><button class="chip">保險退佣</button>
+    </div>
+  </div>
+
+  <button class="btn btn-p" id="startBtn">開始 AI 健檢</button>
+</section>
+
+<!-- ═════════ 畫面二：解析中 ═════════ -->
+<section id="proc" class="hide">
+  <div class="steps"><span>① 掃描契約</span><span class="on">② AI 解析</span><span>③ 健檢報告</span></div>
+  <div class="card proc">
+    <h1>AI 正在幫你逐條檢查</h1>
+    <p class="sub" style="margin:0">平均約 30 秒，請保持畫面開啟</p>
+    <ol id="procList"></ol>
+    <div class="bar"><i id="procBar"></i></div>
+  </div>
+</section>
+
+<!-- ═════════ 畫面三：結果 ═════════ -->
+<section id="result" class="hide">
+  <div class="steps"><span>① 掃描契約</span><span>② AI 解析</span><span class="on">③ 健檢報告</span></div>
+  <div class="row" style="margin-bottom:14px">
+    <div><h1 id="resTitle">健檢報告</h1><p class="sub" id="resSub" style="margin:0"></p></div>
+    <div class="acts"><button id="copyReport">📋 複製完整報告</button><button id="againBtn">↺ 重新掃描</button></div>
+  </div>
+  <div id="demoNote" class="warnbar hide"></div>
+
+  <div class="summary" id="summary"></div>
+  <div style="height:16px"></div>
+
+  <div class="tabs" id="filterTabs">
+    <button data-f="all" class="on">全部</button>
+    <button data-f="red">🔴 紅燈必改</button>
+    <button data-f="yellow">🟡 黃燈注意</button>
+    <button data-f="green">🟢 綠燈合規</button>
+  </div>
+  <div id="clauses"></div>
+
+  <div class="card" id="aprCard">
+    <h2>💰 分期真實成本試算</h2>
+    <p class="note" style="margin:0">業務只說「月付多少」？輸入數字，契車通幫你反推實質年利率（APR）。數字可直接修改。</p>
+    <div class="apr">
+      <div><label>車價（元）</label><input type="number" id="aPrice"></div>
+      <div><label>頭期款（元）</label><input type="number" id="aDown"></div>
+      <div><label>期數</label><input type="number" id="aN"></div>
+      <div><label>月付（元）</label><input type="number" id="aPmt"></div>
+      <div><label>手續費等（元）</label><input type="number" id="aFee"></div>
+    </div>
+    <div class="aprout" id="aprOut"></div>
+    <p class="note" id="aprMsg" style="margin:10px 0 0"></p>
+  </div>
+
+  <div class="card">
+    <h2>🧭 如果已經簽了、或交車後才發現問題</h2>
+    <div class="help">
+      <div><b>📞 1950 消費者服務專線</b>撥打後轉接所在地消費者服務中心，可提出第一次申訴。</div>
+      <div><b>🏛️ 地方政府消保官</b>申訴未獲妥適處理，可再申訴或申請消費爭議調解。</div>
+      <div><b>⚖️ 法律扶助基金會</b>符合資格者可申請免費法律諮詢或律師協助。</div>
+    </div>
+    <p class="note" style="margin:10px 0 0">正式版將提供：證據時間軸整理、存證信函與申訴書草稿自動產生。</p>
+  </div>
+</section>
+
+</div></main>
+
+<footer><div class="wrap">
+  <b>法律資訊聲明</b>：本系統提供法律資訊與風險提示，不構成個案正式法律意見。分析結果依公開法規自動比對產生，可能因契約全文、主管機關最新公告或個案事實而不同；如有重大爭議，請洽詢律師、地方政府消費者服務中心、1950 消費者服務專線或法律扶助基金會。
+  <div style="margin-top:8px">© 2026 契車通 CarClause AI · NextWave：AI 法創黑客松參賽原型</div>
+</div></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ─────────────── 法條代碼（與 eval_slm.py 的 LAW_REFS 一致） ─────────────── */
+const LAW = {
+  CC354:"民法第354條｜物之瑕疵擔保", CC359:"民法第359條｜解約或減少價金", CC366:"民法第366條｜免除擔保特約之無效",
+  CC249:"民法第249條｜定金之效力", CPA11_1:"消保法第11條之1｜審閱期間", CPA12:"消保法第12條｜顯失公平條款無效",
+  CPA21:"消保法第21條｜分期付款應記載事項", CPA47:"消保法第47條｜消費訴訟管轄",
+  USED_STD:"中古汽車買賣定型化契約應記載及不得記載事項", NEW_STD:"汽車買賣定型化契約應記載及不得記載事項"
+};
+const LV = {red:"紅燈必改", yellow:"黃燈注意", green:"綠燈合規"};
+
+/* ─────────────── 範例契約（團隊自擬模擬文件）＋模擬 VLM 輸出 ─────────────── */
+const SAMPLES = {
+ used:{
+  title:"中古汽車買賣契約書", vehicle:"2018 Honda CR-V 1.5T", masked:3,
+  meta:`買方：林○○　身分證字號：<span class="mask">[個資已遮罩]</span><br>聯絡電話：<span class="mask">[個資已遮罩]</span>　地址：<span class="mask">[個資已遮罩]</span><br>賣方：○○汽車商行　車號：ABC-1234　出廠：2018年　儀表里程：68,500公里`,
+  oral:"送隔熱紙、保證無泡水",
+  fin:{price:528000, down:88000, n:60, pmt:9800, fee:18000},
+  clauses:[
+   {clause_id:"P1-C02",page:1,original_text:"第二條 本車總價新臺幣伍拾貳萬捌仟元整（528,000元）。",risk_level:"green",title:"車價明確記載",
+    reason:"總價以「中文大寫」及「阿拉伯數字」同時記載，金額清楚，可避免事後加價爭議。",legal_basis:["USED_STD"],
+    negotiation_script:"確認總價已包含過戶、規費，不會再另外收錢對嗎？",supplement_clause:null,confidence:.97},
+   {clause_id:"P1-C03",page:1,original_text:"第三條 車況確認：□泡水車　□重大事故車　□營業用車　□里程數不實（請勾選「是／否」並簽名）",risk_level:"yellow",title:"車況勾選欄全部留白",
+    reason:"「泡水車」「重大事故車」「營業用車」「里程數不實」四欄都沒有勾選，看不出是「沒有」還是「沒填」，日後發生爭議時很難證明賣方曾經保證過車況。",legal_basis:["USED_STD"],
+    negotiation_script:"麻煩每一項都勾「是」或「否」，並在旁邊簽名確認，謝謝。",
+    supplement_clause:"前開車況確認欄位經賣方逐項勾選並簽名；如與事實不符，買方得解除契約並請求返還全部價金。",confidence:.62},
+   {clause_id:"P1-C04",page:1,original_text:"第四條 本車以現況交車，買方已親自試乘確認車況，交車後任何瑕疵賣方概不負責。",risk_level:"red",title:"現況交車＋概括免責",
+    reason:"條文只寫「現況交車」「任何瑕疵賣方概不負責」，卻沒有列出任何具體瑕疵。若賣方故意不告知泡水、事故等瑕疵，這種免責約定依法無效；但簽下去，你事後仍要花很大力氣舉證。",legal_basis:["CC354","CC366","USED_STD"],
+    negotiation_script:"可以請您把已知瑕疵逐項列出來，並寫明保證非泡水、非重大事故、里程未調整嗎？",
+    supplement_clause:"賣方保證本車非泡水車、非重大事故車且里程數未經竄改；如經查證不實，買方得解除契約並請求返還全部價金及損害賠償。",confidence:.93},
+   {clause_id:"P1-C05",page:1,original_text:"第五條 本車里程數以儀表顯示為準，賣方不保證里程數之真實性。",risk_level:"red",title:"不保證里程真實性",
+    reason:"「不保證里程數之真實性」等於把「調表」的風險全部轉給你。里程是中古車價格最重要的依據之一，賣方應保證或提出保養紀錄佐證。",legal_basis:["USED_STD","CPA12"],
+    negotiation_script:"里程是我決定買不買的關鍵，可以改成「賣方保證里程數與實際相符」並附保養紀錄嗎？",
+    supplement_clause:"賣方保證本車里程數與實際行駛里程相符，並提供歷次保養紀錄影本；如經查證不實，買方得解除契約。",confidence:.95},
+   {clause_id:"P1-C06",page:1,original_text:"第六條 買方應於簽約時支付定金新臺幣80,000元。如買方因貸款未核准或其他事由不買，定金由賣方全數沒收。",risk_level:"red",title:"高額定金＋貸款沒過也沒收",
+    reason:"定金 80,000 元約占車價 15%（規則引擎計算），金額明顯偏高；而且「貸款未核准」也要「全數沒收」，等於把融資失敗的風險全部丟給你。",legal_basis:["CC249","USED_STD"],
+    negotiation_script:"定金可以降到車價一成以內嗎？另外請加註：貸款沒核准的話，定金全額退還。",
+    supplement_clause:"如買方之貸款申請未獲核准，本契約自動解除，賣方應於七日內無息返還已收定金全額。",confidence:.9},
+   {clause_id:"P2-C07",page:2,original_text:"第七條 分期方案：每月繳款新臺幣9,800元，共60期，另收手續費及設定費新臺幣18,000元。",risk_level:"yellow",title:"只寫月付，沒寫年利率",
+    reason:"只寫「每月9,800元、共60期」，沒有寫年利率。依消保法第21條，分期付款契約應載明利率；未記載者，得主張以年利率 5% 計算。依數字反推，實質年利率約 13.9%（含手續費，見下方試算），遠高於一般銀行車貸。",legal_basis:["CPA21"],
+    negotiation_script:"請在契約上寫明年利率和總共要付多少錢，我想先跟銀行車貸比較一下。",
+    supplement_clause:"本分期付款之年利率為＿＿％，各期應付總額新臺幣＿＿＿元，除前開費用外，賣方不得另收任何費用。",confidence:.88},
+   {clause_id:"P2-C08",page:2,original_text:"第八條 交車時賣方應交付行車執照、鑰匙二副及使用手冊，並協同辦理過戶。",risk_level:"green",title:"交車文件與過戶",
+    reason:"明確列出交車時應交付的「行車執照」「鑰匙二副」並「協同辦理過戶」，權利義務清楚。",legal_basis:["USED_STD"],
+    negotiation_script:"過戶完成後，請提供新的行照影本給我確認。",supplement_clause:null,confidence:.96},
+   {clause_id:"P2-C09",page:2,original_text:"第九條 買方確認已充分審閱本契約全部內容，並自願拋棄審閱期間。",risk_level:"red",title:"要你拋棄審閱期",
+    reason:"即使寫了「自願拋棄審閱期間」，消費者依法仍享有合理審閱期間；這條是用來讓你「今天就簽」的常見話術，不代表你真的看懂了。",legal_basis:["CPA11_1","USED_STD"],
+    negotiation_script:"我想把契約帶回去看幾天再簽，這是消保法給消費者的權利。",
+    supplement_clause:"本契約已提供買方攜回審閱三日以上，買方未拋棄審閱期間之權利。",confidence:.94},
+   {clause_id:"P2-C10",page:2,original_text:"第十條 因本契約涉訟時，雙方同意以賣方公司所在地之地方法院為第一審管轄法院。",risk_level:"yellow",title:"約定在賣方所在地打官司",
+    reason:"「以賣方公司所在地」為管轄法院，若你住在外縣市，日後打官司要跨縣市出庭，會增加成本；消費訴訟另有消保法第47條的管轄規定。",legal_basis:["CPA47"],
+    negotiation_script:"管轄法院可以改成「買方住所地」或依法律規定就好嗎？",
+    supplement_clause:"因本契約涉訟時，以買方住所地之地方法院為第一審管轄法院，但不排除消費者保護法第47條之適用。",confidence:.91}
+  ]},
+ new:{
+  title:"新車訂購單", vehicle:"2026 Toyota Corolla Cross 1.8 Hybrid", masked:3,
+  meta:`訂購人：吳○○　身分證字號：<span class="mask">[個資已遮罩]</span><br>行動電話：<span class="mask">[個資已遮罩]</span>　地址：<span class="mask">[個資已遮罩]</span><br>經銷商：○○汽車股份有限公司　業務代表：陳○○`,
+  oral:"交車送全車鍍膜、送一年保養",
+  fin:{price:1059000, down:359000, n:36, pmt:20400, fee:25000},
+  clauses:[
+   {clause_id:"P1-C01",page:1,original_text:"一、車輛售價新臺幣1,059,000元，訂金新臺幣30,000元。如因可歸責於賣方之事由致契約解除，賣方應加倍返還訂金。",risk_level:"green",title:"訂金合理且雙方對等",
+    reason:"訂金約占售價 2.8%，且約定「可歸責於賣方」時「加倍返還」，雙方責任對等。",legal_basis:["CC249","NEW_STD"],
+    negotiation_script:"確認一下，如果是我這邊貸款沒過，訂金可以退嗎？",supplement_clause:null,confidence:.95},
+   {clause_id:"P1-C02",page:1,original_text:"二、付款方式：頭期款NT$359,000，餘款分36期0利率，月付NT$20,400，另收手續費NT$25,000。",risk_level:"yellow",title:"「0利率」但另收手續費",
+    reason:"標示「0利率」，但 36 期月付總額加上「手續費25,000元」，比貸款本金多出約 5.9 萬元，實質年利率約 5.6%（見下方試算）。所謂零利率，成本其實藏在手續費和月付裡。",legal_basis:["CPA21"],
+    negotiation_script:"請幫我寫出這個方案的總付款金額，另外現金付款可以折多少？我想比較看看。",
+    supplement_clause:"本分期方案除手續費新臺幣25,000元外，不另收任何利息或費用，各期應付總額為新臺幣734,400元。",confidence:.9},
+   {clause_id:"P1-C03",page:1,original_text:"三、交車日期以原廠配車時間為準，賣方不負遲延責任。",risk_level:"yellow",title:"交車日沒有期限",
+    reason:"「以原廠配車時間為準」又「不負遲延責任」，等於交車日沒有上限；你可能先付了訂金和頭期款，卻無限期等車。",legal_basis:["NEW_STD"],
+    negotiation_script:"可以寫一個最晚交車日嗎？超過的話我可以解約並全額退款。",
+    supplement_clause:"賣方應於民國＿＿年＿＿月＿＿日前交車；逾期十日仍未交車者，買方得解除契約，賣方應加倍返還已收訂金。",confidence:.92},
+   {clause_id:"P1-C04",page:1,original_text:"四、本訂單以外之任何口頭約定，對雙方均不生效力。",risk_level:"yellow",title:"口頭承諾一律不算數",
+    reason:"這條代表業務口頭答應的「送鍍膜」「送保養」，只要沒寫進訂單就無法主張。你在備註中提到的承諾，目前都沒有出現在訂單上。",legal_basis:["NEW_STD"],
+    negotiation_script:"剛剛說好的贈品，麻煩直接寫在訂單的附贈欄，謝謝。",supplement_clause:"見下方「口頭承諾補充條款」。",confidence:.93},
+   {clause_id:"P1-C05",page:1,original_text:"五、附贈項目：前後行車記錄器一組（含安裝）。",risk_level:"green",title:"贈品已寫入訂單",
+    reason:"「行車記錄器一組（含安裝）」已白紙黑字寫在訂單上，交車時可以依約要求。",legal_basis:["NEW_STD"],
+    negotiation_script:"確認是前後雙鏡頭，型號可以寫上去嗎？",supplement_clause:null,confidence:.96},
+   {clause_id:"P2-C06",page:2,original_text:"六、交車後如有任何問題，一律依原廠保固規定辦理，買方不得要求換車或解約。",risk_level:"red",title:"排除換車、解約權利",
+    reason:"「一律依原廠保固」「不得要求換車或解約」，把你在新車發生重大瑕疵、或同一瑕疵多次修不好時，依規定可以請求換車或解約的權利（俗稱檸檬車條款）直接排除。",legal_basis:["NEW_STD","CC359","CPA12"],
+    negotiation_script:"這條跟新車定型化契約的換車規定衝突，可以刪掉，或改成依應記載事項辦理嗎？",
+    supplement_clause:"本車交車後如發生重大瑕疵，或同一瑕疵經送修多次仍未修復者，買方得依汽車買賣定型化契約應記載事項請求更換同型新車或解除契約。",confidence:.94},
+   {clause_id:"P2-C07",page:2,original_text:"七、訂購人簽約前已攜回審閱本訂單三日以上。",risk_level:"green",title:"已給予審閱期",
+    reason:"明確記載「攜回審閱三日以上」，符合審閱期規定；請確認你真的有拿回去看過再簽。",legal_basis:["CPA11_1"],
+    negotiation_script:"（若實際上沒有帶回審閱）我想先帶回去看，過幾天再來簽。",supplement_clause:null,confidence:.9}
+  ]}
+};
+
+/* ─────────────── 工具函式 ─────────────── */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = n => Number(n).toLocaleString("zh-TW");
+function toast(t){const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),1800)}
+async function copy(text, btn){
+  try{ await navigator.clipboard.writeText(text) }
+  catch{ const t=document.createElement("textarea");t.value=text;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove() }
+  toast("已複製到剪貼簿");
+  if(btn){const o=btn.textContent;btn.classList.add("copied");btn.textContent="✓ 已複製";setTimeout(()=>{btn.classList.remove("copied");btn.textContent=o},1400)}
+}
+
+/* 個資遮罩（與 VLM 文件中的程式端二次檢查相同） */
+function maskPII(text){
+  let n=0; const rep=()=>{n++;return "[個資已遮罩]"};
+  text=text.replace(/[A-Z][12]\d{8}/g,rep)
+           .replace(/09\d{2}[-\s]?\d{3}[-\s]?\d{3}/g,rep)
+           .replace(/0\d{1,2}[-\s]?\d{6,8}/g,rep)
+           .replace(/[一-鿿]{2}(?:縣|市)[一-鿿]{1,6}(?:區|鄉|鎮|市)[^\s，。]{0,30}?號(?:\d+樓)?/g,rep);
+  return {text,count:n};
+}
+
+/* APR：年金現值反推（與 eval_slm.py 的 apr_from_payment 相同） */
+function apr(principal,pmt,n){
+  if(!(principal>0&&pmt>0&&n>0)) return null;
+  if(pmt*n<=principal) return 0;
+  let lo=0,hi=1,r=0;
+  for(let i=0;i<200;i++){r=(lo+hi)/2;const pv=pmt*(1-Math.pow(1+r,-n))/r;if(pv>principal)lo=r;else hi=r}
+  return r*12;
+}
+
+/* 金額轉換：80,000／8萬／伍萬 */
+const CN={零:0,〇:0,一:1,壹:1,二:2,貳:2,兩:2,三:3,參:3,四:4,肆:4,五:5,伍:5,六:6,陸:6,七:7,柒:7,八:8,捌:8,九:9,玖:9};
+const CU={十:10,拾:10,百:100,佰:100,千:1000,仟:1000};
+function cnNum(s){let total=0,sec=0,num=0;for(const ch of s){if(ch in CN)num=CN[ch];else if(ch in CU){sec+=(num||1)*CU[ch];num=0}else if(ch==="萬"){total+=(sec+num)*10000;sec=0;num=0}}return total+sec+num}
+function money(s){
+  if(!s) return null; s=s.replace(/[,，\s]/g,"");
+  const m=s.match(/^([\d.]+)(萬|K|k)?/); if(m) return Math.round(parseFloat(m[1])*(m[2]==="萬"?10000:m[2]?1000:1));
+  const c=cnNum(s); return c||null;
+}
+const MONEY_RE="([\\d,，.]+\\s*(?:萬|K|k)?|[零〇一壹二貳兩三參四肆五伍六陸七柒八捌九玖十拾百佰千仟萬]+)";
+
+/* 規則引擎（移植自 eval_slm.py 的 rules_a，供「貼上文字」模式即時分析） */
+function ruleCheck(t){
+  const hits=[];
+  const H=(level,title,reason,law,script,sup)=>hits.push({level,title,reason,law,script,sup});
+  if(/(拋棄|放棄|免除).{0,4}審閱|視為已.{0,8}審閱/.test(t))
+    H("red","要你拋棄審閱期","條文要求「拋棄」或「視為已審閱」審閱期間；消費者依法仍享有合理審閱期間，這是常見的「今天就簽」話術。",["CPA11_1"],"我想把契約帶回去看幾天再簽，這是消保法給消費者的權利。","本契約已提供買方攜回審閱三日以上，買方未拋棄審閱期間之權利。");
+  if(/現況|現狀/.test(t)){
+    const listed=/(已知瑕疵|瑕疵如下|既有瑕疵|檢查表)/.test(t);
+    const catchAll=/(其餘|其他|任何|一切).{0,10}(瑕疵|問題).{0,10}(不負|概不|不予)/.test(t);
+    if(!listed&&/(概不負責|不負.{0,4}責|不予理會)/.test(t))
+      H("red","現況交車＋概括免責","寫了「現況交車」又「概不負責」，卻沒有列出任何具體瑕疵；若賣方故意隱瞞瑕疵，這種免責約定依民法第366條無效。",["CC354","CC366"],"可以請您把已知瑕疵逐項列出，並保證非泡水、非重大事故嗎？","賣方保證本車非泡水車、非重大事故車且里程數未經竄改；如經查證不實，買方得解除契約並請求返還全部價金。");
+    else if(listed&&catchAll)
+      H("yellow","部分列明瑕疵＋其餘免責","有列出部分瑕疵，但又加上「其餘瑕疵不負責」的概括免責；賣方若故意不告知未列瑕疵，該部分免責無效。",["CC366"],"可以把「其餘瑕疵不負責」刪掉，只針對列出的項目免責嗎？",null);
+    else if(!listed)
+      H("yellow","現況交車但沒附車況清單","寫了「現況交車」卻沒附具體車況清單，日後很難界定哪些瑕疵是你已知、哪些是賣方隱瞞。",["USED_STD"],"可以附一份車況檢查表，雙方簽名確認嗎？",null);
+  }
+  if(/(?:不得|不能|無權).{0,12}(?:主張|請求).{0,6}瑕疵/.test(t)&&!/現況|現狀/.test(t))
+    H("red","要你放棄瑕疵求償","條文要你「不得主張瑕疵」，形同概括免除賣方的瑕疵擔保責任。",["CC354","CC366"],"這條可以刪除，或只針對已列明的瑕疵嗎？",null);
+  if(/不保證.{0,6}里程|里程.{0,10}不保證/.test(t))
+    H("red","不保證里程真實性","「不保證里程」等於把調表風險全部轉給你。",["USED_STD"],"可以改成保證里程數與實際相符，並附保養紀錄嗎？","賣方保證本車里程數與實際行駛里程相符；如經查證不實，買方得解除契約。");
+  const dep=t.match(new RegExp("(?:定金|訂金)[^\\d零〇一壹二貳兩三參四肆五伍六陸七柒八捌九玖]{0,8}"+MONEY_RE));
+  const price=t.match(new RegExp("(?:總價|車價|售價)[^\\d零〇一壹二貳兩三參四肆五伍六陸七柒八捌九玖]{0,8}"+MONEY_RE));
+  if(dep&&price){const r=money(dep[1])/Math.max(money(price[1])||1,1);
+    if(r>0.1) H("red","定金偏高","定金約占車價 "+Math.round(r*100)+"%（規則引擎計算），金額明顯偏高。",["CC249"],"定金可以降到車價一成以內嗎？",null)}
+  if(/(貸款|融資).{0,6}(未核准|未過|不過).{0,20}(沒收|不予退還|不退)/.test(t)||/(反悔|不買).{0,10}(不予退還|沒收)/.test(t))
+    H("red","不買或貸款沒過就沒收定金","條文約定貸款未核准或反悔時「沒收」定金，把融資失敗的風險全部轉給你。",["CC249"],"請加註：貸款沒核准的話，定金全額退還。","如買方之貸款申請未獲核准，本契約自動解除，賣方應於七日內無息返還已收定金全額。");
+  if(/(每月|月付|月繳|分期)/.test(t)&&/\d+\s*期/.test(t)&&!/利率\s*[\d.]+\s*%|[\d.]+\s*%/.test(t))
+    H("yellow","只寫月付，沒寫年利率","有月付與期數，但沒有寫出具體年利率；依消保法第21條，分期付款契約應載明利率，未記載者得主張以年利率5%計算。",["CPA21"],"請在契約寫明年利率和總付款金額。","本分期付款之年利率為＿＿％，各期應付總額新臺幣＿＿＿元。");
+  if(/(口頭|訂單以外|契約以外|書面以外).{0,12}(不生效力|無效|不得主張)/.test(t))
+    H("yellow","口頭承諾一律不算數","業務口頭答應的事項，沒寫進契約就無法主張。",["NEW_STD"],"剛剛說好的事項，麻煩直接寫進契約。",null);
+  if(/管轄/.test(t)) H("yellow","約定管轄法院","約定特定法院管轄，可能增加你跨縣市訴訟的負擔；消費訴訟另有消保法第47條規定。",["CPA47"],"管轄法院可以改成買方住所地嗎？",null);
+  if(/不得.{0,6}(換車|解約|解除契約|更換新車)|僅得請求修繕/.test(t))
+    H("red","排除換車、解約權利","排除新車重大瑕疵時依規定可請求換車或解約的權利。",["NEW_STD","CPA12"],"這條可以刪掉，或改成依應記載事項辦理嗎？",null);
+  if(/不負遲延責任/.test(t)) H("yellow","交車日沒有期限","免除賣方遲延責任，交車日可能無限延後。",["NEW_STD"],"可以寫一個最晚交車日嗎？",null);
+  return hits;
+}
+function analyzeText(raw,type){
+  const {text,count}=maskPII(raw);
+  const lines=text.split(/\n+/).map(s=>s.trim()).filter(s=>s.length>3);
+  const order={green:0,yellow:1,red:2};
+  const clauses=lines.map((line,i)=>{
+    const hits=ruleCheck(line);
+    if(!hits.length&&line.includes("[個資已遮罩]")) return {clause_id:"P1-C"+String(i+1).padStart(2,"0"),page:1,original_text:line,risk_level:"green",title:"當事人資料（個資已遮罩）",
+      reason:"身分證字號、電話、地址已自動遮罩，不會被保存或送出。請確認買賣雙方名稱、車號與實際相符。",legal_basis:[],negotiation_script:"",supplement_clause:null,confidence:.9};
+    if(!hits.length) return {clause_id:"P1-C"+String(i+1).padStart(2,"0"),page:1,original_text:line,risk_level:"green",title:"未偵測到已知風險樣式",
+      reason:"規則引擎沒有比對到常見陷阱寫法。原型尚未串接語言模型，無法理解所有措辭，請自行確認或洽詢專業人士。",legal_basis:[],
+      negotiation_script:"",supplement_clause:null,confidence:.5};
+    const top=hits.reduce((a,b)=>order[b.level]>order[a.level]?b:a);
+    return {clause_id:"P1-C"+String(i+1).padStart(2,"0"),page:1,original_text:line,risk_level:top.level,title:top.title,
+      reason:hits.map(h=>h.reason).join(" "),legal_basis:[...new Set(hits.flatMap(h=>h.law))],
+      negotiation_script:top.script,supplement_clause:top.sup,confidence:.8};
+  });
+  const fin=parseFinance(text);
+  return {masked:count,clauses,fin,vehicle:null,title:type==="used"?"中古汽車買賣契約（貼上文字）":"新車訂購單（貼上文字）"};
+}
+function parseFinance(t){
+  const NOTNUM="[^\\d零〇一壹二貳兩三參四肆五伍六陸七柒八捌九玖]{0,8}";
+  const g=re=>{const m=t.match(new RegExp(re+NOTNUM+MONEY_RE));return m?money(m[1]):null};
+  const n=t.match(/(\d+)\s*期/);
+  const fee=[...t.matchAll(new RegExp("[\\u4e00-\\u9fff]{0,3}費"+NOTNUM+MONEY_RE,"g"))].reduce((s,m)=>s+(money(m[1])||0),0);
+  return {price:g("(?:總價|車價|售價)"),down:g("(?:頭期款|頭款|頭期)")||0,n:n?+n[1]:null,pmt:g("(?:每月繳款|月付|月繳|每期)"),fee};
+}
+
+/* 口頭承諾 → 補充條款 */
+function oralClauses(notes, contractText){
+  return notes.split(/[、，,;；\n]+/).map(s=>s.trim()).filter(Boolean).map((item,i)=>{
+    const core=item.replace(/^(交車)?(送|贈送|附贈|保證)/,"");
+    const inContract=core.length>=2&&contractText.includes(core);
+    const guarantee=/保證/.test(item);
+    return {clause_id:"ORAL-"+(i+1),page:0,original_text:"（業務口頭承諾）"+item,
+      risk_level:inContract?"green":"yellow", title:inContract?"口頭承諾已寫入契約":"口頭承諾未寫入契約",
+      reason:inContract?"「"+core+"」已出現在契約條文中，交車時可依約主張。":"你提到業務答應「"+item+"」，但契約中找不到這項內容。口頭承諾沒有寫進契約，交車時很難主張，一定要現場補寫。",
+      legal_basis:[], negotiation_script:inContract?"":"剛剛您答應的「"+item+"」，麻煩寫進契約補充條款，雙方簽名。",
+      supplement_clause:inContract?null:(guarantee
+        ?"補充約定：賣方保證本車「"+core+"」；如經查證不實，買方得解除契約並請求返還全部價金及損害賠償。"
+        :"補充約定：賣方同意於交車時無償提供「"+core+"」；如未依約提供，買方得請求折抵價金新臺幣＿＿＿元。"),
+      confidence:.85};
+  });
+}
+
+/* ─────────────── 狀態 ─────────────── */
+const state={type:"used",mode:"sample",files:[],filter:"all",result:null};
+
+/* 範例紙張渲染 */
+function renderPaper(){
+  const s=SAMPLES[state.type];
+  const byPage={};s.clauses.forEach(c=>(byPage[c.page]=byPage[c.page]||[]).push(c));
+  $("#paper").innerHTML=`<h3>${s.title}</h3><div class="meta">${s.meta}</div>`+
+    Object.keys(byPage).map(p=>`<p style="color:#999;font-size:11px;margin-top:8px">— 第 ${p} 頁 —</p>`+byPage[p].map(c=>`<p>${esc(c.original_text)}</p>`).join("")).join("")+
+    `<p style="margin-top:14px">買方簽章：＿＿＿＿＿＿　　賣方簽章：＿＿＿＿＿＿</p>`;
+  if(state.mode==="sample"&&!$("#oral").value) $("#oral").value=s.oral;
+}
+
+/* ─────────────── 首頁互動 ─────────────── */
+$$("#typeSeg button").forEach(b=>b.onclick=()=>{
+  $$("#typeSeg button").forEach(x=>x.classList.toggle("on",x===b));
+  const prevOral=SAMPLES[state.type].oral;
+  state.type=b.dataset.type;
+  if($("#oral").value===prevOral) $("#oral").value="";
+  renderPaper(); updateStart();
+});
+$$("#modeTabs button").forEach(b=>b.onclick=()=>{
+  $$("#modeTabs button").forEach(x=>x.classList.toggle("on",x===b));
+  state.mode=b.dataset.mode;
+  const def=SAMPLES[state.type].oral;
+  if(state.mode==="sample"&&!$("#oral").value) $("#oral").value=def;
+  else if(state.mode!=="sample"&&$("#oral").value===def) $("#oral").value="";
+  ["sample","upload","paste"].forEach(m=>$("#mode-"+m).classList.toggle("hide",m!==state.mode));
+  updateStart();
+});
+$$("#oralChips .chip").forEach(c=>c.onclick=()=>{
+  const v=$("#oral").value.trim(); if(v.includes(c.textContent)) return;
+  $("#oral").value=v?v+"、"+c.textContent:c.textContent;
+});
+function addFiles(list){
+  for(const f of list){
+    if(!/image\/(png|jpeg)/.test(f.type)){toast("只支援 JPG／PNG："+f.name);continue}
+    if(state.files.length>=5){toast("最多 5 張");break}
+    const rd=new FileReader();rd.onload=e=>{state.files.push({name:f.name,url:e.target.result});renderThumbs()};rd.readAsDataURL(f);
+  }
+}
+function renderThumbs(){
+  $("#thumbs").innerHTML=state.files.map((f,i)=>`<div class="thumb"><img src="${f.url}" alt="${esc(f.name)}"><span>第 ${i+1} 頁</span><button data-i="${i}" aria-label="移除">✕</button></div>`).join("");
+  $$("#thumbs button").forEach(b=>b.onclick=()=>{state.files.splice(+b.dataset.i,1);renderThumbs()});
+  updateStart();
+}
+$("#file").onchange=e=>{addFiles(e.target.files);e.target.value=""};
+const drop=$("#drop");
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>addFiles(e.dataTransfer.files));
+$("#pasteText").oninput=updateStart;
+function updateStart(){
+  const ok=state.mode==="sample"||(state.mode==="upload"&&state.files.length)||(state.mode==="paste"&&$("#pasteText").value.trim().length>5);
+  $("#startBtn").disabled=!ok;
+  $("#startBtn").textContent=ok?"開始 AI 健檢":(state.mode==="upload"?"請先上傳契約照片":"請先貼上契約文字");
+}
+
+/* ─────────────── 解析過場 ─────────────── */
+const STEPS=[
+ ["個資遮罩","偵測身分證字號、電話、地址並遮蔽"],
+ ["OCR 版面與勾選框辨識","擷取條文、切分條款、判讀勾選狀態"],
+ ["法規 RAG 比對","比對民法、消保法、定型化契約應記載及不得記載事項"],
+ ["規則引擎檢核","計算定金比例、實質年利率，燈號二次覆核"]
+];
+function show(id){["home","proc","result"].forEach(s=>$("#"+s).classList.toggle("hide",s!==id));window.scrollTo({top:0,behavior:"smooth"})}
+$("#startBtn").onclick=()=>{
+  let res, demo="";
+  if(state.mode==="paste"){
+    res=analyzeText($("#pasteText").value,state.type);
+  }else{
+    const s=SAMPLES[state.type];
+    res={masked:s.masked,clauses:s.clauses,fin:s.fin,vehicle:s.vehicle,title:s.title};
+    if(state.mode==="upload") demo=`展示模式：已收到 ${state.files.length} 張照片，但原型尚未串接 OCR／視覺模型，以下為同類型範例契約的分析結果。`;
+  }
+  const contractText=res.clauses.map(c=>c.original_text).join("\n");
+  const oral=$("#oral").value.trim();
+  res.clauses=[...res.clauses,...(oral?oralClauses(oral,contractText):[])];
+  res.demo=demo; state.result=res; state.filter="all";
+  runProc(res);
+};
+function runProc(res){
+  show("proc");
+  $("#procList").innerHTML=STEPS.map((s,i)=>`<li id="st${i}"><span class="dot">${i+1}</span><div>${s[0]}<small>${s[1]}</small></div></li>`).join("");
+  $("#procBar").style.width="0";
+  const extra=[`已遮罩 ${res.masked} 處個資`,`辨識 ${res.clauses.filter(c=>c.page>0).length} 條條款`,`比對 ${Object.keys(LAW).length} 項法規來源`,`完成燈號覆核`];
+  let i=0;
+  const tick=()=>{
+    if(i>0){const p=$("#st"+(i-1));p.className="done";p.querySelector(".dot").textContent="✓";p.querySelector("small").textContent=extra[i-1]}
+    if(i<STEPS.length){$("#st"+i).className="run";$("#procBar").style.width=((i+.5)/STEPS.length*100)+"%";i++;setTimeout(tick,900)}
+    else{$("#procBar").style.width="100%";setTimeout(renderResult,450)}
+  };
+  if(state.mode==="sample") $("#scanner").classList.add("scanning");
+  tick();
+}
+
+/* ─────────────── 結果 ─────────────── */
+function renderResult(){
+  $("#scanner").classList.remove("scanning");
+  const r=state.result, cs=r.clauses;
+  const n={red:0,yellow:0,green:0};cs.forEach(c=>n[c.risk_level]++);
+  const low=cs.filter(c=>c.confidence<.7).length;
+  $("#resTitle").textContent=r.title+" 健檢報告";
+  $("#resSub").textContent=(r.vehicle?r.vehicle+"・":"")+`共 ${cs.length} 項檢查・已遮罩 ${r.masked} 處個資`;
+  $("#demoNote").textContent=r.demo; $("#demoNote").classList.toggle("hide",!r.demo);
+  const g=n.red>=2?{c:"var(--red)",t:"高風險：建議暫緩簽約",s:`有 ${n.red} 條紅燈條款，請先要求修改再簽名。`}
+         :n.red===1||n.yellow>=3?{c:"var(--yel)",t:"中度風險：修改後再簽",s:"有需要追問或補寫的條款，處理完再簽。"}
+         :{c:"var(--teal)",t:"低風險：大致合規",s:"仍請確認黃燈項目與口頭承諾都已寫入。"};
+  $("#summary").innerHTML=`<div class="grade" style="background:${g.c}"><b>${g.t}</b><span>${g.s}${low?`<br>⚠ ${low} 項辨識信心較低，請對照原文確認。`:""}</span></div>
+   <div class="count"><b style="color:var(--red)">${n.red}</b><span>🔴 紅燈必改</span></div>
+   <div class="count"><b style="color:var(--yel-d)">${n.yellow}</b><span>🟡 黃燈注意</span></div>
+   <div class="count"><b style="color:var(--teal)">${n.green}</b><span>🟢 綠燈合規</span></div>`;
+  $$("#filterTabs button").forEach(b=>{const f=b.dataset.f;b.classList.toggle("on",f===state.filter);
+    b.textContent={all:`全部 ${cs.length}`,red:`🔴 紅燈必改 ${n.red}`,yellow:`🟡 黃燈注意 ${n.yellow}`,green:`🟢 綠燈合規 ${n.green}`}[f]});
+  renderClauses();
+  const f=r.fin||{};
+  $("#aPrice").value=f.price??"";$("#aDown").value=f.down??"";$("#aN").value=f.n??"";$("#aPmt").value=f.pmt??"";$("#aFee").value=f.fee??"";
+  calcApr();
+  show("result");
+}
+function renderClauses(){
+  const order={red:0,yellow:1,green:2};
+  const list=state.result.clauses.filter(c=>state.filter==="all"||c.risk_level===state.filter)
+    .sort((a,b)=>order[a.risk_level]-order[b.risk_level]||(a.page||99)-(b.page||99));
+  $("#clauses").innerHTML=list.length?list.map((c,i)=>`
+   <div class="card clause ${c.risk_level}">
+     <div class="chead"><span class="badge ${c.risk_level}"><i></i>${LV[c.risk_level]}</span><span class="ctitle">${esc(c.title)}</span>
+       <span class="cpage">${c.page?`第 ${c.page} 頁・${esc(c.clause_id)}`:"口頭承諾"}</span></div>
+     <div class="orig"><small>契約原文</small>${esc(c.original_text)}</div>
+     <div class="reason"><b>💡 為什麼亮${LV[c.risk_level].slice(0,2)}？</b>${esc(c.reason)}</div>
+     ${c.legal_basis.length?`<div class="law">${c.legal_basis.map(k=>`<span>📖 ${esc(LAW[k]||k)}</span>`).join("")}</div>`:""}
+     ${c.confidence<.7?`<div class="conf">⚠ 辨識信心 ${Math.round(c.confidence*100)}%：照片可能模糊或勾選框不清楚，請對照紙本原文確認。</div>`:""}
+     ${c.negotiation_script?`<p class="script">🗣️ ${esc(c.negotiation_script)}</p>`:""}
+     <div class="acts">
+       ${c.negotiation_script?`<button data-copy="s" data-i="${i}">📋 複製協商話術</button>`:""}
+       ${c.supplement_clause&&!c.supplement_clause.startsWith("見下方")?`<button data-copy="c" data-i="${i}">📝 複製補充約定條款</button>`:""}
+     </div>
+   </div>`).join(""):`<div class="card note">這個分類沒有條款。</div>`;
+  $$("#clauses [data-copy]").forEach(b=>b.onclick=()=>{const c=list[+b.dataset.i];copy(b.dataset.copy==="s"?c.negotiation_script:c.supplement_clause,b)});
+}
+$$("#filterTabs button").forEach(b=>b.onclick=()=>{state.filter=b.dataset.f;$$("#filterTabs button").forEach(x=>x.classList.toggle("on",x===b));renderClauses()});
+
+function calcApr(){
+  const v=id=>parseFloat($(id).value)||0;
+  const price=v("#aPrice"),down=v("#aDown"),n=v("#aN"),pmt=v("#aPmt"),fee=v("#aFee");
+  const loan=price-down, total=pmt*n, a1=apr(loan,pmt,n), a2=apr(loan-fee,pmt,n);
+  const pct=x=>x==null?"—":(x*100).toFixed(2)+"%";
+  $("#aprOut").innerHTML=`<div><b>${loan>0?fmt(loan):"—"}</b><span>貸款本金（元）</span></div>
+    <div><b>${total>0&&loan>0?fmt(total+fee-loan):"—"}</b><span>利息＋費用總成本（元）</span></div>
+    <div class="${a2!=null&&a2>0.05?"hot":""}"><b>${pct(a2)}</b><span>實質年利率（含費用）</span></div>`;
+  if(a2!=null&&total<=loan){$("#aprOut").innerHTML=`<div style="grid-column:1/-1"><b>—</b><span>月付 × 期數（${fmt(total)} 元）不超過貸款本金（${fmt(loan)} 元），請確認數字是否正確</span></div>`;$("#aprMsg").textContent="";return}
+  $("#aprMsg").textContent=a2==null?"請輸入車價、頭期款、期數與月付。"
+    :`不含費用的年利率約 ${pct(a1)}；把手續費等算進去後約 ${pct(a2)}。`+(a2>0.05?"比一般銀行車貸行情高，建議先比價再簽。":"")+"（假設手續費於簽約時繳納）";
+}
+["#aPrice","#aDown","#aN","#aPmt","#aFee"].forEach(id=>$(id).oninput=calcApr);
+
+$("#againBtn").onclick=()=>{show("home")};
+$("#copyReport").onclick=e=>{
+  const r=state.result;
+  const txt=[`【契車通健檢報告】${r.title}${r.vehicle?"｜"+r.vehicle:""}`,""]
+    .concat(r.clauses.map(c=>`[${LV[c.risk_level]}] ${c.title}\n原文：${c.original_text}\n原因：${c.reason}`+
+      (c.legal_basis.length?`\n法源：${c.legal_basis.map(k=>LAW[k]||k).join("、")}`:"")+
+      (c.negotiation_script?`\n建議說法：${c.negotiation_script}`:"")+
+      (c.supplement_clause&&!c.supplement_clause.startsWith("見下方")?`\n補充條款：${c.supplement_clause}`:"")))
+    .concat(["","※ 本報告為法律資訊與風險提示，不構成個案正式法律意見。"]).join("\n\n");
+  copy(txt,e.currentTarget);
+};
+
+renderPaper(); updateStart();
+</script>
+</body>
+</html>
