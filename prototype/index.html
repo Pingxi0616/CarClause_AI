@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>契車通 CarClause AI｜汽車買賣契約智慧健檢</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232A9D8F'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='white' font-family='sans-serif'%3E契%3C/text%3E%3C/svg%3E">
 <style>
 :root{
   --bg:#FAF8F5; --card:#FFFFFF; --ink:#1F2A30; --muted:#6B7378; --line:#ECE7E0;
@@ -149,7 +150,7 @@ footer b{color:var(--ink)}
 <body>
 <header><div class="wrap">
   <div class="brand"><div class="logo">契</div><div>契車通 CarClause AI<small>汽車買賣契約智慧健檢與爭議協處助理</small></div></div>
-  <span class="pill">原型展示版</span>
+  <span class="pill" id="engineBadge">離線展示版</span>
 </div></header>
 
 <main><div class="wrap">
@@ -192,15 +193,27 @@ footer b{color:var(--ink)}
         <div style="font-size:34px">📄</div>
         <b>拖曳契約照片到這裡，或</b>
         <div style="margin-top:8px"><label class="btn btn-g" style="display:inline-block">選擇照片<input id="file" type="file" accept="image/png,image/jpeg" multiple hidden></label></div>
-        <p class="note" style="margin:10px 0 0">支援 JPG／PNG，最多 5 張（多頁契約請依頁碼順序上傳）。照片只在你的瀏覽器中預覽，不會上傳。</p>
+        <p class="note" style="margin:10px 0 0">支援 JPG／PNG，最多 5 張（多頁契約請依頁碼順序上傳）。照片只會在這台電腦上處理，不會上傳到網路。</p>
       </div>
       <div class="thumbs" id="thumbs"></div>
-      <div class="warnbar" style="margin:14px 0 0">原型階段尚未串接 OCR／視覺模型：上傳照片後，將以同類型範例契約展示分析流程。若要分析真實條文，請改用「貼上契約文字」。</div>
+      <div class="row" id="sampleShots" style="margin-top:12px;justify-content:flex-start">
+        <span class="note">沒有契約照片？</span>
+        <button class="btn btn-g" data-shots="used">帶入中古車範例照片（2 頁）</button>
+        <button class="btn btn-g" data-shots="new">帶入新車訂購單範例照片</button>
+      </div>
+      <div id="engineSel" class="hide" style="margin-top:14px">
+        <b style="font-size:14px">辨識模式</b>
+        <div class="seg" style="margin-top:8px">
+          <button data-engine="accurate" class="on"><b>🎯 精準模式</b><span>AI 視覺模型逐字閱讀，模糊、小字、粉紅底掃描檔也讀得懂；每頁約 1～2 分鐘</span></button>
+          <button data-engine="fast"><b>⚡ 快速模式</b><span>系統內建 OCR，約 1 秒；適合清晰、字夠大的照片</span></button>
+        </div>
+      </div>
+      <div class="warnbar" id="uploadNote" style="margin:14px 0 0"></div>
     </div>
 
     <div id="mode-paste" class="hide">
       <textarea id="pasteText" style="min-height:170px" placeholder="每一條條款一行，例如：&#10;第四條 本車以現況交車，交車後任何瑕疵賣方概不負責。&#10;第七條 分期方案：每月繳款新臺幣9,800元，共60期。"></textarea>
-      <p class="note" style="margin:8px 0 0">貼上的文字會先遮罩個資，再由內建規則引擎逐條檢查（原型未接語言模型，未命中規則的條款會標示需人工確認）。</p>
+      <p class="note" id="pasteNote" style="margin:8px 0 0"></p>
     </div>
   </div>
 
@@ -221,9 +234,13 @@ footer b{color:var(--ink)}
   <div class="steps"><span>① 掃描契約</span><span class="on">② AI 解析</span><span>③ 健檢報告</span></div>
   <div class="card proc">
     <h1>AI 正在幫你逐條檢查</h1>
-    <p class="sub" style="margin:0">平均約 30 秒，請保持畫面開啟</p>
+    <p class="sub" id="procSub" style="margin:0">平均約 30 秒，請保持畫面開啟</p>
     <ol id="procList"></ol>
     <div class="bar"><i id="procBar"></i></div>
+    <div id="liveBox" class="hide" style="max-width:560px;margin:18px auto 0;text-align:left">
+      <div class="note" id="liveMeta" style="margin-bottom:6px"></div>
+      <pre id="liveText" style="white-space:pre-wrap;font-family:'BiauKai','DFKai-SB','標楷體','Kaiti TC',serif;font-size:14px;line-height:1.7;background:#FFFEFB;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0;height:220px;overflow:auto"></pre>
+    </div>
   </div>
 </section>
 
@@ -235,6 +252,7 @@ footer b{color:var(--ink)}
     <div class="acts"><button id="copyReport">📋 複製完整報告</button><button id="againBtn">↺ 重新掃描</button></div>
   </div>
   <div id="demoNote" class="warnbar hide"></div>
+  <div id="tmplNote" class="card hide" style="border-left:6px solid var(--teal)"></div>
 
   <div class="summary" id="summary"></div>
   <div style="height:16px"></div>
@@ -246,6 +264,10 @@ footer b{color:var(--ink)}
     <button data-f="green">🟢 綠燈合規</button>
   </div>
   <div id="clauses"></div>
+
+  <details class="card hide" id="ocrBox"><summary style="cursor:pointer;font-weight:600">🔎 查看 OCR 辨識全文（已遮罩個資）</summary>
+    <pre id="ocrText" style="white-space:pre-wrap;font-family:inherit;font-size:13.5px;background:#F7F4EF;border-radius:10px;padding:12px;margin:12px 0 0"></pre>
+    <p class="note" id="engineInfo" style="margin:8px 0 0"></p></details>
 
   <div class="card" id="aprCard">
     <h2>💰 分期真實成本試算</h2>
@@ -490,7 +512,42 @@ function oralClauses(notes, contractText){
 }
 
 /* ─────────────── 狀態 ─────────────── */
-const state={type:"used",mode:"sample",files:[],filter:"all",result:null};
+const state={type:"used",mode:"sample",files:[],filter:"all",result:null,server:null};
+
+/* ─────────────── 本機 AI 伺服器偵測（python3 server.py） ─────────────── */
+const isHttp=()=>location.protocol.startsWith("http");
+const isLive=()=>!!(state.server&&state.server.model_ready&&state.server.ocr);
+state.engine="accurate";
+$$("#engineSel [data-engine]").forEach(b=>b.onclick=()=>{state.engine=b.dataset.engine;$$("#engineSel [data-engine]").forEach(x=>x.classList.toggle("on",x===b))});
+async function detectServer(){
+  if(isHttp()){
+    try{const r=await fetch("/api/health");const j=await r.json();state.server=j.ok?j:null}catch{state.server=null}
+  }
+  const live=isLive();
+  const b=$("#engineBadge");
+  b.textContent=live?"🟢 本機 AI 已連線":state.server?"🟡 模型未就緒":"離線展示版";
+  b.title=live?"Apple Vision OCR ＋ "+state.server.model+" ＋ 規則引擎（全部在本機執行）":"";
+  $("#sampleShots").classList.toggle("hide",!isHttp());
+  const vlm=live&&state.server.vlm_ready;
+  $("#engineSel").classList.toggle("hide",!vlm);
+  if(!vlm) state.engine="fast";
+  $("#uploadNote").innerHTML=live
+    ?"🟢 已連線本機 AI：照片會在<b>這台電腦上</b>以 OCR＋小模型＋規則引擎分析，不會上傳到網路。小模型判斷可能出錯，請搭配原文確認。"
+    :state.server?"🟡 本機伺服器已啟動，但找不到模型 "+esc(state.server.model)+"：請打開 Ollama 並執行 <code>ollama pull "+esc(state.server.model)+"</code>。目前以範例結果展示。"
+    :"離線展示模式：照片不會被分析，將以同類型範例契約展示流程。要真的分析照片，請在專案資料夾執行 <code>python3 server.py</code>，再打開 http://localhost:8765。";
+  $("#pasteNote").textContent=live
+    ?"貼上的文字會先遮罩個資，再由本機小模型逐條分級，並經規則引擎覆核。"
+    :"貼上的文字會先遮罩個資，再由內建規則引擎逐條檢查（離線模式未接語言模型，未命中規則的條款會標示需人工確認）。";
+}
+
+/* 手機照片常超過 4000px：縮到長邊 2000px 再送出，加快 OCR 並減少傳輸量 */
+function readAsURL(blob){return new Promise((ok,bad)=>{const r=new FileReader();r.onload=e=>ok(e.target.result);r.onerror=bad;r.readAsDataURL(blob)})}
+function shrink(src){
+  return new Promise((ok,bad)=>{const im=new Image();im.onload=()=>{
+    const k=Math.min(1,2000/Math.max(im.width,im.height));const c=document.createElement("canvas");
+    c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    ok(c.toDataURL("image/jpeg",.9))};im.onerror=()=>bad(new Error("無法讀取圖片"));im.src=src});
+}
 
 /* 範例紙張渲染 */
 function renderPaper(){
@@ -523,18 +580,30 @@ $$("#oralChips .chip").forEach(c=>c.onclick=()=>{
   const v=$("#oral").value.trim(); if(v.includes(c.textContent)) return;
   $("#oral").value=v?v+"、"+c.textContent:c.textContent;
 });
-function addFiles(list){
-  for(const f of list){
+async function addFiles(list){
+  for(const f of [...list]){
     if(!/image\/(png|jpeg)/.test(f.type)){toast("只支援 JPG／PNG："+f.name);continue}
     if(state.files.length>=5){toast("最多 5 張");break}
-    const rd=new FileReader();rd.onload=e=>{state.files.push({name:f.name,url:e.target.result});renderThumbs()};rd.readAsDataURL(f);
+    try{state.files.push({name:f.name,url:await shrink(await readAsURL(f))})}catch(e){toast(e.message)}
+    renderThumbs();
   }
+}
+const SHOTS={used:["中古車契約_第1頁.jpg","中古車契約_第2頁.jpg"],new:["新車訂購單_第1頁.jpg"]};
+async function loadShots(t){
+  state.files=[];
+  if(state.type!==t) document.querySelector("#typeSeg [data-type="+t+"]").click();
+  for(const name of SHOTS[t]){
+    const blob=await (await fetch("samples/"+encodeURIComponent(name))).blob();
+    state.files.push({name,url:await readAsURL(blob)});
+  }
+  renderThumbs(); toast("已帶入 "+SHOTS[t].length+" 張範例照片");
 }
 function renderThumbs(){
   $("#thumbs").innerHTML=state.files.map((f,i)=>`<div class="thumb"><img src="${f.url}" alt="${esc(f.name)}"><span>第 ${i+1} 頁</span><button data-i="${i}" aria-label="移除">✕</button></div>`).join("");
   $$("#thumbs button").forEach(b=>b.onclick=()=>{state.files.splice(+b.dataset.i,1);renderThumbs()});
   updateStart();
 }
+$$("#sampleShots [data-shots]").forEach(b=>b.onclick=()=>loadShots(b.dataset.shots));
 $("#file").onchange=e=>{addFiles(e.target.files);e.target.value=""};
 const drop=$("#drop");
 ["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
@@ -556,32 +625,80 @@ const STEPS=[
 ];
 function show(id){["home","proc","result"].forEach(s=>$("#"+s).classList.toggle("hide",s!==id));window.scrollTo({top:0,behavior:"smooth"})}
 $("#startBtn").onclick=()=>{
-  let res, demo="";
-  if(state.mode==="paste"){
-    res=analyzeText($("#pasteText").value,state.type);
+  const live=isLive()&&state.mode!=="sample";
+  let job;
+  if(live){
+    const body=state.mode==="upload"?{type:state.type,engine:state.engine,images:state.files.map(f=>f.url)}:{type:state.type,text:$("#pasteText").value};
+    state.progress={stage:"ocr"};
+    job=fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
+      .then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j.job})
+      .then(async id=>{
+        for(;;){
+          await new Promise(ok=>setTimeout(ok,1000));
+          const r=await fetch("/api/job/"+id); const j=await r.json();
+          if(!r.ok) throw new Error(j.error||("HTTP "+r.status));
+          state.progress=j;
+          if(j.status==="done") return j.result;
+          if(j.status==="error") throw new Error(j.error);
+        }
+      });
+  }else if(state.mode==="paste"){
+    state.progress=null;
+    job=Promise.resolve(analyzeText($("#pasteText").value,state.type));
   }else{
     const s=SAMPLES[state.type];
-    res={masked:s.masked,clauses:s.clauses,fin:s.fin,vehicle:s.vehicle,title:s.title};
-    if(state.mode==="upload") demo=`展示模式：已收到 ${state.files.length} 張照片，但原型尚未串接 OCR／視覺模型，以下為同類型範例契約的分析結果。`;
+    state.progress=null;
+    job=Promise.resolve({masked:s.masked,clauses:s.clauses,fin:s.fin,vehicle:s.vehicle,title:s.title,
+      demo:state.mode==="upload"?"展示模式：已收到 "+state.files.length+" 張照片，但目前未連線本機 AI，以下為同類型範例契約的分析結果。":""});
   }
+  runProc(job);
+};
+function finalize(res){
   const contractText=res.clauses.map(c=>c.original_text).join("\n");
   const oral=$("#oral").value.trim();
   res.clauses=[...res.clauses,...(oral?oralClauses(oral,contractText):[])];
-  res.demo=demo; state.result=res; state.filter="all";
-  runProc(res);
-};
-function runProc(res){
+  res.demo=res.demo||""; state.result=res; state.filter="all";
+}
+function runProc(job){
   show("proc");
   $("#procList").innerHTML=STEPS.map((s,i)=>`<li id="st${i}"><span class="dot">${i+1}</span><div>${s[0]}<small>${s[1]}</small></div></li>`).join("");
   $("#procBar").style.width="0";
-  const extra=[`已遮罩 ${res.masked} 處個資`,`辨識 ${res.clauses.filter(c=>c.page>0).length} 條條款`,`比對 ${Object.keys(LAW).length} 項法規來源`,`完成燈號覆核`];
-  let i=0;
-  const tick=()=>{
-    if(i>0){const p=$("#st"+(i-1));p.className="done";p.querySelector(".dot").textContent="✓";p.querySelector("small").textContent=extra[i-1]}
-    if(i<STEPS.length){$("#st"+i).className="run";$("#procBar").style.width=((i+.5)/STEPS.length*100)+"%";i++;setTimeout(tick,900)}
-    else{$("#procBar").style.width="100%";setTimeout(renderResult,450)}
-  };
+  $("#liveBox").classList.add("hide");
+  $("#procSub").textContent=state.mode==="upload"&&isLive()&&state.engine==="accurate"
+    ?"精準模式：AI 視覺模型逐字閱讀，每頁約 1～2 分鐘（同一張照片第二次會直接秒出），請保持畫面開啟"
+    :"平均約 30 秒，請保持畫面開啟";
   if(state.mode==="sample") $("#scanner").classList.add("scanning");
+  let res=null, err=null, i=0;
+  job.then(r=>{res=r}).catch(e=>{err=e});
+  const extra=k=>{const t=res.timing||{};return [
+    "已遮罩 "+res.masked+" 處個資",
+    "辨識 "+res.clauses.filter(c=>c.page>0).length+" 條條款"+(t.ocr_ms!=null?"（"+(res.ocr_engine==="accurate"?"AI 視覺模型 ":"OCR ")+(t.ocr_ms/1000).toFixed(1)+" 秒）":""),
+    "比對 "+Object.keys(LAW).length+" 項法規來源",
+    t.slm_ms!=null?"小模型＋規則引擎 "+(t.slm_ms/1000).toFixed(1)+" 秒":"完成燈號覆核"][k]};
+  const mark=k=>{const p=$("#st"+k);p.className="done";p.querySelector(".dot").textContent="✓";if(res)p.querySelector("small").textContent=extra(k)};
+  // 還沒完成時最多能前進到哪一步：精準 OCR 進行中停在第 2 步，其餘停在最後一步
+  const gate=()=>res?STEPS.length:(state.progress&&state.progress.stage==="ocr"?1:STEPS.length-1);
+  const live=()=>{
+    const pg=state.progress;
+    if(!pg||res||!pg.partial){return}
+    $("#liveBox").classList.remove("hide");
+    $("#liveMeta").textContent=(pg.stage==="ocr"
+      ?"🎯 AI 正在閱讀第 "+pg.page+"／"+pg.pages+" 頁（已讀 "+pg.partial.length+" 字）"
+      :"✅ 文字辨識完成，正在逐條分析風險")+"・已經過 "+Math.round(pg.elapsed||0)+" 秒";
+    const box=$("#liveText");box.textContent=pg.partial;box.scrollTop=box.scrollHeight;
+  };
+  const tick=()=>{
+    if(err){$("#scanner").classList.remove("scanning");show("home");alert("分析失敗："+err.message);return}
+    live();
+    if(i>0&&i<=gate()) mark(i-1);
+    if(i<STEPS.length){
+      if(i>=gate()){$("#st"+i).className="run";setTimeout(tick,400);return}  // 等待本機模型
+      $("#st"+i).className="run";$("#procBar").style.width=((i+.5)/STEPS.length*100)+"%";
+      i++; setTimeout(tick,res?450:900);return;
+    }
+    for(let k=0;k<STEPS.length;k++) mark(k);
+    $("#procBar").style.width="100%";finalize(res);setTimeout(renderResult,450);
+  };
   tick();
 }
 
@@ -594,6 +711,15 @@ function renderResult(){
   $("#resTitle").textContent=r.title+" 健檢報告";
   $("#resSub").textContent=(r.vehicle?r.vehicle+"・":"")+`共 ${cs.length} 項檢查・已遮罩 ${r.masked} 處個資`;
   $("#demoNote").textContent=r.demo; $("#demoNote").classList.toggle("hide",!r.demo);
+  const t=r.template;
+  $("#tmplNote").classList.toggle("hide",!t);
+  if(t){
+    const chip=(n,label,color)=>`<span style="display:inline-block;margin:4px 6px 0 0;padding:4px 10px;border-radius:999px;font-size:13px;background:${color}">${label} <b>${n}</b></span>`;
+    $("#tmplNote").innerHTML=`<b>📄 偵測到：${esc(t.name)}</b>
+      <div class="note" style="margin:4px 0 6px">逐條比對主管機關公告範本：與範本相同的條文直接判定；只有被改過、範本外新增或缺少的條文才需要你特別注意。</div>
+      ${chip(t.same,"與範本一致","var(--grn-l)")}${chip(t.modified,"⚠️ 被修改",t.modified?"var(--red-l)":"#F1EDE7")}${chip(t.added,"📎 範本外新增",t.added?"var(--yel-l)":"#F1EDE7")}${chip(t.missing,"缺少範本條款",t.missing?"var(--yel-l)":"#F1EDE7")}
+      <div class="note" style="margin-top:6px;font-size:12px">範本來源：${esc(t.provenance)}</div>`;
+  }
   const g=n.red>=2?{c:"var(--red)",t:"高風險：建議暫緩簽約",s:`有 ${n.red} 條紅燈條款，請先要求修改再簽名。`}
          :n.red===1||n.yellow>=3?{c:"var(--yel)",t:"中度風險：修改後再簽",s:"有需要追問或補寫的條款，處理完再簽。"}
          :{c:"var(--teal)",t:"低風險：大致合規",s:"仍請確認黃燈項目與口頭承諾都已寫入。"};
@@ -607,17 +733,22 @@ function renderResult(){
   const f=r.fin||{};
   $("#aPrice").value=f.price??"";$("#aDown").value=f.down??"";$("#aN").value=f.n??"";$("#aPmt").value=f.pmt??"";$("#aFee").value=f.fee??"";
   calcApr();
+  $("#ocrBox").classList.toggle("hide",!r.ocr_text);
+  if(r.ocr_text){$("#ocrText").textContent=r.ocr_text;
+    $("#engineInfo").textContent="分析引擎："+r.engine+"・總耗時 "+(r.timing.total_ms/1000).toFixed(1)+" 秒・全部在本機執行"}
   show("result");
 }
+const tOrder=c=>({modified:0,added:1,missing:2}[c.template_status]??3);  // 同燈號內：被改的條文排最前面
 function renderClauses(){
   const order={red:0,yellow:1,green:2};
   const list=state.result.clauses.filter(c=>state.filter==="all"||c.risk_level===state.filter)
-    .sort((a,b)=>order[a.risk_level]-order[b.risk_level]||(a.page||99)-(b.page||99));
+    .sort((a,b)=>order[a.risk_level]-order[b.risk_level]||tOrder(a)-tOrder(b)||(a.page||99)-(b.page||99));
   $("#clauses").innerHTML=list.length?list.map((c,i)=>`
    <div class="card clause ${c.risk_level}">
      <div class="chead"><span class="badge ${c.risk_level}"><i></i>${LV[c.risk_level]}</span><span class="ctitle">${esc(c.title)}</span>
-       <span class="cpage">${c.page?`第 ${c.page} 頁・${esc(c.clause_id)}`:"口頭承諾"}</span></div>
-     <div class="orig"><small>契約原文</small>${esc(c.original_text)}</div>
+       <span class="cpage">${c.source?({rules:"⚙️ 規則引擎覆核・",template:"📄 範本比對・"}[c.source]||"🤖 小模型判斷・"):""}${c.page>0?`第 ${c.page} 頁・${esc(c.clause_id)}`:c.page<0?"範本條款":"口頭承諾"}</span></div>
+     <div class="orig"><small>${c.template_status==="missing"?"經濟部範本原文（這份契約中找不到）":"契約原文"}</small>${esc(c.original_text)}</div>
+     ${c.template_text?`<div class="orig" style="background:var(--grn-l)"><small>經濟部範本原文（對照用）</small>${esc(c.template_text)}</div>`:""}
      <div class="reason"><b>💡 為什麼亮${LV[c.risk_level].slice(0,2)}？</b>${esc(c.reason)}</div>
      ${c.legal_basis.length?`<div class="law">${c.legal_basis.map(k=>`<span>📖 ${esc(LAW[k]||k)}</span>`).join("")}</div>`:""}
      ${c.confidence<.7?`<div class="conf">⚠ 辨識信心 ${Math.round(c.confidence*100)}%：照片可能模糊或勾選框不清楚，請對照紙本原文確認。</div>`:""}
@@ -640,8 +771,9 @@ function calcApr(){
     <div><b>${total>0&&loan>0?fmt(total+fee-loan):"—"}</b><span>利息＋費用總成本（元）</span></div>
     <div class="${a2!=null&&a2>0.05?"hot":""}"><b>${pct(a2)}</b><span>實質年利率（含費用）</span></div>`;
   if(a2!=null&&total<=loan){$("#aprOut").innerHTML=`<div style="grid-column:1/-1"><b>—</b><span>月付 × 期數（${fmt(total)} 元）不超過貸款本金（${fmt(loan)} 元），請確認數字是否正確</span></div>`;$("#aprMsg").textContent="";return}
-  $("#aprMsg").textContent=a2==null?"請輸入車價、頭期款、期數與月付。"
-    :`不含費用的年利率約 ${pct(a1)}；把手續費等算進去後約 ${pct(a2)}。`+(a2>0.05?"比一般銀行車貸行情高，建議先比價再簽。":"")+"（假設手續費於簽約時繳納）";
+  const alerts=(state.result&&state.result.fin_alerts)||[];
+  $("#aprMsg").textContent=(alerts.length?"⚠ "+alerts.join("；")+"。":"")+(a2==null?"請輸入車價、頭期款、期數與月付。"
+    :`不含費用的年利率約 ${pct(a1)}；把手續費等算進去後約 ${pct(a2)}。`+(a2>0.05?"比一般銀行車貸行情高，建議先比價再簽。":"")+"（假設手續費於簽約時繳納）");
 }
 ["#aPrice","#aDown","#aN","#aPmt","#aFee"].forEach(id=>$(id).oninput=calcApr);
 
@@ -657,7 +789,7 @@ $("#copyReport").onclick=e=>{
   copy(txt,e.currentTarget);
 };
 
-renderPaper(); updateStart();
+renderPaper(); updateStart(); detectServer();
 </script>
 </body>
 </html>

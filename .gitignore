@@ -7,3 +7,10 @@ __pycache__/
 # mock 模式只是流程測試，不是模型成績
 results/*mock*
 .DS_Store
+# 編譯產物（server.py 會自動從 tools/ocr.swift 編譯）
+tools/ocr
+# 本機工具設定
+.claude/
+# 精準 OCR 快取（同一張照片不重跑）
+.cache/
+.venv/
