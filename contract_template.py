@@ -78,6 +78,9 @@ def match_clauses(texts):
             r, c = max(cands, key=lambda x: x[0]["sim"] + x[0]["cover"])
             # 相似度夠高，或範本文字幾乎完整出現（只是被加了字）→ 對應到這一條
             res.append(dict(r, clause=c) if r["sim"] >= 0.6 or r["cover"] >= 0.85 else None)
+        # 判斷「是不是這份範本」只看文字真的相似的條款；第二輪只憑條次（一、二、…）配對，
+        # 任何有 5 個以上項次的文件（例如新車訂購單）都會被誤認成這份範本
+        text_hits = sum(1 for r in res if r)
         # 第二輪：文字改太多（相似度 < 0.6）但條次相同者，依前一條所在區塊找回對應的範本條款 → 視為「被改寫」
         used = {r["clause"]["id"] for r in res if r}
         for i, s in enumerate(texts):
@@ -91,7 +94,7 @@ def match_clauses(texts):
                 res[i] = dict(compare(cands[0], s), clause=cands[0], renumbered=True)
                 used.add(cands[0]["id"])
         n = sum(1 for r in res if r)
-        if n >= t.get("detect_min_matches", 5) and (best is None or n > sum(1 for r in best if r)):
+        if text_hits >= t.get("detect_min_matches", 5) and (best is None or n > sum(1 for r in best if r)):
             best_t, best = t, res
     if not best_t:
         return None, [None] * len(texts), []

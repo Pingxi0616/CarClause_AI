@@ -59,7 +59,12 @@ def run_ocr(path, raw=False, engine="vision"):
         sys.path.insert(0, HERE)
         import vlm_ocr
         return [ln for pg in vlm_ocr.transcribe([path]) for ln in pg]
-    cmd = [os.path.join(HERE, "ocr")] + (["--raw"] if raw else []) + [path]
+    sys.path.insert(0, HERE)
+    import vlm_ocr
+    base = vlm_ocr.ocr_cmd()  # macOS：tools/ocr（Vision）；Windows：tools/ocr_win.py（Windows.Media.Ocr）
+    if not base:
+        sys.exit("找不到快速 OCR 工具：macOS 請先執行 python3 server.py 編譯 tools/ocr")
+    cmd = base + (["--raw"] if raw else []) + [path]
     out = subprocess.run(cmd, capture_output=True, check=True)
     pages = json.loads(out.stdout)
     return [ln["text"] for pg in pages for ln in pg["lines"]]

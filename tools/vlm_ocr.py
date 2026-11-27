@@ -9,7 +9,7 @@
   Vision 內建 OCR 43.2% →（前處理）26.3% → 本模組 0.0% 錯字率；每半頁約 100 秒（M 系列 16GB）。
   竄改測試：把第三條改成「買受人同意放棄一切請求」，模型照實轉錄，沒有「背」回標準範本。
 
-流程：tools/ocr --prep（切頁＋去紅底）→ 每頁送進模型（串流，可回報進度）→ 依影像雜湊快取結果。
+流程：tools/ocr --prep 或 tools/ocr_win.py --prep（切頁＋去紅底）→ 每頁送進模型（串流，可回報進度）→ 依影像雜湊快取結果。
 只用 Python 標準函式庫。
 """
 import base64, hashlib, json, os, subprocess, sys, tempfile, time, urllib.request
@@ -17,7 +17,7 @@ import base64, hashlib, json, os, subprocess, sys, tempfile, time, urllib.reques
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 OCR_BIN = os.path.join(HERE, "ocr")
-OLLAMA = os.getenv("OLLAMA_HOST", "http://localhost:11434")
+OLLAMA = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")  # 不用 localhost：Windows 會先試 IPv6 而卡 2 秒
 VLM_MODEL = os.getenv("VLM_MODEL", "qwen2.5vl:7b")
 CACHE_DIR = os.path.join(ROOT, ".cache", "vlm_ocr")
 
@@ -26,9 +26,20 @@ PROMPT = ("請逐行轉錄這張圖片中的所有文字，必須完全照原文
           "勾選框請用「☑」表示有勾選、「☐」表示沒有勾選，放在選項文字前面。")
 
 
+def ocr_cmd():
+    """快速 OCR 的指令：macOS 用 tools/ocr（Swift＋Vision），Windows 用 tools/ocr_win.py（Windows.Media.Ocr）。
+    兩者參數（--raw、--prep）與輸出 JSON 格式相同。沒有可用的工具時回傳 None。"""
+    if sys.platform == "win32":
+        return [sys.executable, os.path.join(HERE, "ocr_win.py")]
+    return [OCR_BIN] if os.path.exists(OCR_BIN) else None
+
+
 def prep_pages(image_paths, workdir):
     """切頁＋去紅底＋縮放，回傳每頁 PNG 路徑（兩頁並排的掃描檔會變成兩頁）。"""
-    out = subprocess.run([OCR_BIN, "--prep", workdir, *image_paths], capture_output=True, check=True)
+    cmd = ocr_cmd()
+    if not cmd:  # 沒有前處理工具：原圖直接送進模型（小字掃描檔準確度會較低）
+        return list(image_paths)
+    out = subprocess.run([*cmd, "--prep", workdir, *image_paths], capture_output=True, check=True)
     return json.loads(out.stdout)
 
 

@@ -1,0 +1,11 @@
+# Windows 版快速 OCR（tools/ocr_win.py）與範例照片產生器（tools/make_samples.py）需要的套件
+# 安裝：py -m pip install -r requirements-windows.txt
+# 其餘程式（server.py、eval_slm.py、vlm_ocr.py）只用 Python 標準函式庫
+Pillow>=10
+winrt-runtime>=2.0
+winrt-Windows.Foundation>=2.0
+winrt-Windows.Foundation.Collections>=2.0
+winrt-Windows.Globalization>=2.0
+winrt-Windows.Graphics.Imaging>=2.0
+winrt-Windows.Media.Ocr>=2.0
+winrt-Windows.Storage.Streams>=2.0
