@@ -117,7 +117,10 @@ textarea:focus,input:focus{outline:2px solid var(--teal-l);border-color:var(--te
 .yellow .reason{background:var(--yel-l)} .yellow .reason b{color:var(--yel-d)}
 .green .reason{background:var(--grn-l)} .green .reason b{color:var(--teal-d)}
 .law{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.law span{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:2px 8px;color:var(--muted);background:#fff}
+.law span,.law summary{font-size:12px;border:1px solid var(--line);border-radius:8px;padding:2px 8px;color:var(--muted);background:#fff}
+.law summary{cursor:pointer;list-style:none}
+.law details[open]{flex-basis:100%}
+.law details div{font-size:13px;line-height:1.7;margin-top:6px;padding:8px 10px;border-left:3px solid var(--line);background:#fff}
 .conf{font-size:12.5px;color:var(--yel-d);background:var(--yel-l);border-radius:8px;padding:6px 10px;margin-bottom:10px}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 .acts button{border:1px solid var(--teal);color:var(--teal-d);background:#fff;border-radius:10px;padding:7px 12px;font-size:13px}
@@ -302,14 +305,30 @@ footer b{color:var(--ink)}
 </div></footer>
 <div class="toast" id="toast"></div>
 
+<script src="law_texts.js"></script>
 <script>
 /* ─────────────── 法條代碼（與 eval_slm.py 的 LAW_REFS 一致） ─────────────── */
 const LAW = {
   CC354:"民法第354條｜物之瑕疵擔保", CC359:"民法第359條｜解約或減少價金", CC366:"民法第366條｜免除擔保特約之無效",
   CC249:"民法第249條｜定金之效力", CPA11_1:"消保法第11條之1｜審閱期間", CPA12:"消保法第12條｜顯失公平條款無效",
   CPA21:"消保法第21條｜分期付款應記載事項", CPA47:"消保法第47條｜消費訴訟管轄",
+  CC148:"民法第148條｜誠信原則", CC153:"民法第153條｜契約之成立", CC166:"民法第166條｜約定書面方式",
+  CC229:"民法第229條｜給付遲延", CC231:"民法第231條｜遲延損害賠償", CC237:"民法第237條｜受領遲延之責任",
+  CC240:"民法第240條｜受領遲延之費用", CC248:"民法第248條｜定金推定契約成立", CC252:"民法第252條｜違約金酌減",
+  CC254:"民法第254條｜遲延之解除契約", CC266:"民法第266條｜給付不能免對待給付", CC348:"民法第348條｜交付及移轉所有權",
+  CC349:"民法第349條｜權利瑕疵擔保", CC355:"民法第355條｜買受人明知瑕疵", CC356:"民法第356條｜檢查通知義務",
+  CC360:"民法第360條｜欠缺保證品質之賠償", CC364:"民法第364條｜另行交付無瑕疵之物", CC367:"民法第367條｜支付價金義務",
+  CC373:"民法第373條｜危險負擔", CPA15:"消保法第15條｜個別磋商優先",
   USED_STD:"中古汽車買賣定型化契約應記載及不得記載事項", NEW_STD:"汽車買賣定型化契約應記載及不得記載事項"
 };
+/* 條文原文來自 law_texts.js（tools/fetch_laws.py 從全國法規資料庫產生）；點開法條標籤可看原文與來源 */
+function lawChip(k, c){
+  const a = (window.LAW_TEXT||{})[k];
+  const why = ((c&&c.legal_articles)||[]).find(x=>x.code===k)?.why || "";
+  const whyHtml = why ? `<b>適用理由：</b>${esc(why)}<br>` : "";
+  if(!a) return why ? `<details class="lawtxt"><summary>📖 ${esc(LAW[k]||k)}</summary><div>${whyHtml}</div></details>` : `<span>📖 ${esc(LAW[k]||k)}</span>`;
+  return `<details class="lawtxt"><summary>📖 ${esc(LAW[k]||a.citation)}</summary><div>${whyHtml}${esc(a.text).replace(/\n/g,"<br>")}<br><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">全國法規資料庫原文 ↗</a></div></details>`;
+}
 const LV = {red:"紅燈必改", yellow:"黃燈注意", green:"綠燈合規"};
 
 /* ─────────────── 範例契約（團隊自擬模擬文件）＋模擬 VLM 輸出 ─────────────── */
@@ -526,11 +545,14 @@ async function detectServer(){
   const live=isLive();
   const b=$("#engineBadge");
   b.textContent=live?"🟢 本機 AI 已連線":state.server?"🟡 模型未就緒":"離線展示版";
-  b.title=live?"Apple Vision OCR ＋ "+state.server.model+" ＋ 規則引擎（全部在本機執行）":"";
+  b.title=live?(state.server.ocr_name||"Apple Vision")+" OCR ＋ "+state.server.model+" ＋ 規則引擎（全部在本機執行）":"";
   $("#sampleShots").classList.toggle("hide",!isHttp());
   const vlm=live&&state.server.vlm_ready;
   $("#engineSel").classList.toggle("hide",!vlm);
   if(!vlm) state.engine="fast";
+  const fastBtn=$("#engineSel [data-engine=fast]");  // 非 macOS 沒有 Apple Vision 快速 OCR
+  fastBtn.classList.toggle("hide",!!state.server&&state.server.fast_ocr===false);
+  if(state.server&&state.server.fast_ocr===false&&vlm){state.engine="accurate";$$("#engineSel [data-engine]").forEach(x=>x.classList.toggle("on",x.dataset.engine==="accurate"))}
   $("#uploadNote").innerHTML=live
     ?"🟢 已連線本機 AI：照片會在<b>這台電腦上</b>以 OCR＋小模型＋規則引擎分析，不會上傳到網路。小模型判斷可能出錯，請搭配原文確認。"
     :state.server?"🟡 本機伺服器已啟動，但找不到模型 "+esc(state.server.model)+"：請打開 Ollama 並執行 <code>ollama pull "+esc(state.server.model)+"</code>。目前以範例結果展示。"
@@ -750,7 +772,7 @@ function renderClauses(){
      <div class="orig"><small>${c.template_status==="missing"?"經濟部範本原文（這份契約中找不到）":"契約原文"}</small>${esc(c.original_text)}</div>
      ${c.template_text?`<div class="orig" style="background:var(--grn-l)"><small>經濟部範本原文（對照用）</small>${esc(c.template_text)}</div>`:""}
      <div class="reason"><b>💡 為什麼亮${LV[c.risk_level].slice(0,2)}？</b>${esc(c.reason)}</div>
-     ${c.legal_basis.length?`<div class="law">${c.legal_basis.map(k=>`<span>📖 ${esc(LAW[k]||k)}</span>`).join("")}</div>`:""}
+     ${c.legal_basis.length?`<div class="law">${c.legal_basis.map(k=>lawChip(k,c)).join("")}</div>`:""}
      ${c.confidence<.7?`<div class="conf">⚠ 辨識信心 ${Math.round(c.confidence*100)}%：照片可能模糊或勾選框不清楚，請對照紙本原文確認。</div>`:""}
      ${c.negotiation_script?`<p class="script">🗣️ ${esc(c.negotiation_script)}</p>`:""}
      <div class="acts">

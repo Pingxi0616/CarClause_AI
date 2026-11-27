@@ -11,7 +11,7 @@
 
 需求：macOS（Vision OCR）、Ollama 執行中且已下載 qwen2.5:3b。只用 Python 標準函式庫。
 """
-import base64, json, os, re, subprocess, sys, tempfile, threading, time, uuid
+import base64, json, os, re, shutil, subprocess, sys, tempfile, threading, time, uuid
 from concurrent.futures import ThreadPoolExecutor
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from types import SimpleNamespace
@@ -25,13 +25,13 @@ import vlm_ocr as V  # noqa: E402  精準模式：視覺模型 OCR
 import contract_template as T  # noqa: E402  範本比對：與主管機關公告範本相同的條文不必問模型
 
 PORT = int(os.getenv("PORT", "8765"))
-MODEL = os.getenv("SLM_MODEL", "qwen2.5:3b")
-OLLAMA = os.getenv("SLM_BASE_URL", "http://localhost:11434/v1")
+MODEL = os.getenv("SLM_MODEL", "qwen3:30b-a3b")
+OLLAMA = os.getenv("SLM_BASE_URL", "http://127.0.0.1:11434/v1")  # 不用 localhost：Windows 會先試 IPv6 而卡 2 秒
 OCR_BIN = os.path.join(HERE, "tools", "ocr")
 OCR_SRC = os.path.join(HERE, "tools", "ocr.swift")
 STATIC = os.path.join(HERE, "prototype")
 LLM_ARGS = SimpleNamespace(base_url=OLLAMA, model=MODEL, api_key=os.getenv("SLM_API_KEY", ""),
-                           json_mode=True, timeout=120, mock=False)
+                           json_mode=True, timeout=180, mock=False, think=os.getenv("SLM_THINK") == "1")
 WORKERS = 3
 
 # ───────────── 顯示用對照表 ─────────────
@@ -39,7 +39,7 @@ ISSUE_ZH = {
     "as_is_disclaimer": "現況交車／瑕疵擔保", "vehicle_condition_disclosure": "車況揭露",
     "mileage_tamper": "里程真實性", "review_period_waiver": "審閱期", "deposit_excess": "定金",
     "financing_disclosure": "分期與利率揭露", "oral_promise": "口頭承諾", "lemon_law": "換車／解約權利",
-    "jurisdiction": "管轄法院", "other": "一般條款",
+    "jurisdiction": "管轄法院", "delivery_delay": "交車遲延", "other": "一般條款",
 }
 LEVEL_ZH = {"red": "需修改", "yellow": "需注意", "green": "合規"}
 SCRIPT = {  # 規則引擎升級燈號時使用的協商話術
@@ -52,6 +52,7 @@ SCRIPT = {  # 規則引擎升級燈號時使用的協商話術
     "oral_promise": "剛剛說好的事項，麻煩直接寫進契約，雙方簽名。",
     "lemon_law": "這條可以刪掉，或改成依新車定型化契約應記載事項辦理嗎？",
     "jurisdiction": "管轄法院可以改成買方住所地，或依法律規定就好嗎？",
+    "delivery_delay": "可以寫一個最晚交車日嗎？超過的話我可以解約並拿回已付的錢。",
     "other": "這條的意思可以請您再解釋一次，並寫得更具體嗎？",
 }
 DETAIL = {  # 規則引擎升級燈號時，給消費者看的完整白話說明
@@ -64,6 +65,7 @@ DETAIL = {  # 規則引擎升級燈號時，給消費者看的完整白話說明
     "oral_promise": "代表業務口頭答應的贈品或保證，只要沒寫進契約就無法主張，請現場補寫。",
     "lemon_law": "排除新車發生重大瑕疵、或同一瑕疵多次修不好時，依規定可以請求換車或解約的權利（俗稱檸檬車條款）。",
     "jurisdiction": "約定在賣方所在地的法院打官司，若你住在外縣市會增加訴訟成本；消費訴訟另有消保法第47條規定。",
+    "delivery_delay": "交車日沒有上限或免除賣方遲延責任，你可能付了錢卻無限期等車；依民法第229、254條，逾期未交車經催告後可以解約。",
     "other": "規則引擎偵測到可能不利於買方的寫法，請對照原文確認。",
 }
 SUPPLEMENT = {
@@ -75,7 +77,9 @@ SUPPLEMENT = {
     "financing_disclosure": "本分期付款之年利率為＿＿％，各期應付總額新臺幣＿＿＿元，除前開費用外，賣方不得另收任何費用。",
     "lemon_law": "本車交車後如發生重大瑕疵，或同一瑕疵經送修多次仍未修復者，買方得依汽車買賣定型化契約應記載事項請求更換同型新車或解除契約。",
     "jurisdiction": "因本契約涉訟時，以買方住所地之地方法院為第一審管轄法院，但不排除消費者保護法第47條之適用。",
+    "delivery_delay": "賣方應於民國＿＿年＿＿月＿＿日前交車；逾期經買方定期催告仍未交車者，買方得解除契約，賣方應返還已收全部款項並加計法定利息。",
 }
+STD_WHY = ("USED_STD", "經濟部依消保法第17條公告；應記載事項未記載者仍構成契約內容，不得記載事項記載者無效")
 
 # ───────────── 個資遮罩（與前端、VLM 文件相同規則） ─────────────
 PII = [r"[A-Z][12]\d{8}", r"09\d{2}[-\s]?\d{3}[-\s]?\d{3}", r"0\d{1,2}[-\s]?\d{6,8}",
@@ -91,10 +95,39 @@ def mask(text):
 
 
 # ───────────── OCR ─────────────
+OCR_NAME = "Windows" if sys.platform == "win32" else "Apple Vision"  # 顯示為「<名稱> OCR」
+_win_ocr_ok = None
+
+
 def ensure_ocr():
+    """macOS：編譯 tools/ocr.swift；Windows：確認 Windows.Media.Ocr 有繁體中文（tools/ocr_win.py）。"""
+    if sys.platform == "win32":
+        try:
+            import ocr_win
+            ocr_win.engine()
+            print("快速 OCR：Windows OCR（已就緒）", flush=True)
+        except Exception as e:
+            print(f"快速 OCR：Windows OCR 無法使用（{e}）；請執行 pip install -r requirements-windows.txt，或改用精準模式。")
+        return
+    if sys.platform != "darwin" or not shutil.which("swiftc"):
+        print("快速 OCR 只支援 macOS（Apple Vision）與 Windows（Windows OCR），本機改用精準模式（視覺模型）辨識照片。")
+        return
     if not os.path.exists(OCR_BIN) or os.path.getmtime(OCR_BIN) < os.path.getmtime(OCR_SRC):
         print("編譯 OCR 工具（第一次約需 30 秒）…")
         subprocess.run(["swiftc", "-O", OCR_SRC, "-o", OCR_BIN], check=True)
+
+
+def fast_ocr_ready():
+    global _win_ocr_ok
+    if sys.platform == "win32":
+        if _win_ocr_ok is None:
+            try:
+                import ocr_win
+                _win_ocr_ok = ocr_win.available()
+            except ImportError:
+                _win_ocr_ok = False
+        return _win_ocr_ok
+    return sys.platform == "darwin" and os.path.exists(OCR_BIN)
 
 
 def ocr_images(data_urls, engine="fast", progress=None):
@@ -111,7 +144,7 @@ def ocr_images(data_urls, engine="fast", progress=None):
         if engine == "accurate":
             pages = V.transcribe(paths, (lambda i, n, t: progress("ocr", page=i, pages=n, partial=t)) if progress else None)
             return [[(ln, 1.0) for ln in pg] for pg in pages]
-        out = subprocess.run([OCR_BIN, *paths], capture_output=True, timeout=120)
+        out = subprocess.run([*V.ocr_cmd(), *paths], capture_output=True, timeout=120)
         if out.returncode:
             raise RuntimeError("OCR 失敗：" + out.stderr.decode(errors="ignore")[:200])
         pages = json.loads(out.stdout)
@@ -186,7 +219,7 @@ def classify(clause, car_type):
     cb = checkbox_rule(text)
     if cb:
         hits.append(cb)
-    final = E.combine_a(slm, hits)
+    final = E.combine_a(slm, hits, text, car_type)
     escalated = E.RANK[final["risk_level"]] > E.RANK[slm["risk_level"]]
     issue = final["issue_type"]
     if escalated:  # 規則引擎推翻小模型 → 用規則的理由，避免出現「對買方有利」卻亮紅燈的矛盾
@@ -202,7 +235,7 @@ def classify(clause, car_type):
     return {
         "page": clause["page"], "original_text": text, "risk_level": final["risk_level"],
         "title": clause_label(text, issue if escalated else None) + "｜" + LEVEL_ZH[final["risk_level"]],
-        "reason": reason or "（未產生說明）", "legal_basis": final["legal_refs"],
+        "reason": reason or "（未產生說明）", "legal_basis": final["legal_refs"], "legal_articles": final["legal_articles"],
         "negotiation_script": "" if final["risk_level"] == "green" else script,
         "supplement_clause": None if final["risk_level"] == "green" else SUPPLEMENT.get(issue),
         "confidence": conf, "source": "rules" if escalated else "slm",
@@ -219,6 +252,12 @@ def tmpl_label(tc):
     return f"{tc['section']}・第{num}{'條' if m.group(1).startswith('第') else '項'}"
 
 
+def template_law(tc):
+    """範本條款 → 對照表（laws/clause_law_map.json）中的民法／消保法條文，最後附經濟部應記載事項。"""
+    arts = E.legal_articles(E.template_refs(tc["id"]) + [STD_WHY])
+    return {"legal_basis": [a["code"] for a in arts], "legal_articles": arts}
+
+
 def template_same(clause, r):
     tc, text = r["clause"], clause["text"]
     hits = T.field_rules(tc, text)
@@ -229,7 +268,7 @@ def template_same(clause, r):
         reason += "（有 " + str(len(minor)) + " 處 1～2 字差異，判斷為辨識誤差：" + "、".join(f"「{d['contract']}」應為「{d['template']}」" for d in minor[:2]) + "，可對照紙本確認。）"
     return {"page": clause["page"], "original_text": text, "risk_level": level,
             "title": tmpl_label(tc) + ("｜與範本一致" if level == "green" else "｜" + LEVEL_ZH[level]),
-            "reason": reason, "legal_basis": ["USED_STD"],
+            "reason": reason, **template_law(tc),
             "negotiation_script": "" if level == "green" else "這一欄請先填寫完整、逐項勾選，雙方簽名後再簽約。",
             "supplement_clause": None, "confidence": 0.85 if minor else 0.95, "source": "template", "template_status": "same"}
 
@@ -250,7 +289,10 @@ def template_changed(clause, r, car_type):
         out["reason"] = f"⚠️ 這一條和經濟部範本不同：{diff}。" + out["reason"]
         out["title"] = tmpl_label(r["clause"]) + "・被修改｜" + LEVEL_ZH[out["risk_level"]]
         out.update(template_status="modified", template_text=r["clause"]["text"].replace("{}", "＿＿"))
-        out["legal_basis"] = sorted(set(out["legal_basis"]) | {"USED_STD"})
+        law = template_law(r["clause"])  # 範本條文對應的法條優先，再補上模型＋規則判斷的
+        seen = set(law["legal_basis"])
+        out["legal_articles"] = law["legal_articles"] + [a for a in out.get("legal_articles", []) if a["code"] not in seen]
+        out["legal_basis"] = [a["code"] for a in out["legal_articles"]]
     else:
         out["reason"] = "📎 經濟部範本中沒有這一條，可能是車商自行增加的約定，請逐字確認。" + out["reason"]
         out["title"] = out["title"].split("｜")[0] + "・範本外新增｜" + LEVEL_ZH[out["risk_level"]]
@@ -263,7 +305,7 @@ def template_missing(tc):
     return {"page": -1, "original_text": tc["text"].replace("{}", "＿＿"), "risk_level": "yellow",
             "title": "缺少範本條款：" + tmpl_label(tc),
             "reason": "經濟部範本有這一條，但這份契約中沒有找到。可能是被刪除，也可能是照片沒拍到或辨識漏掉，請對照紙本確認。",
-            "legal_basis": ["USED_STD"], "negotiation_script": "範本中的這一條為什麼沒有出現？請補回契約。",
+            **template_law(tc), "negotiation_script": "範本中的這一條為什麼沒有出現？請補回契約。",
             "supplement_clause": tc["text"].replace("{}", "＿＿"), "confidence": 0.6, "source": "template", "template_status": "missing"}
 
 
@@ -280,6 +322,10 @@ def analyze(payload, progress=None):
     t0 = time.perf_counter()
     car_type = payload.get("type", "used")
     engine = "accurate" if payload.get("engine") == "accurate" and V.available() else "fast"
+    if engine == "fast" and payload.get("images") and not fast_ocr_ready():
+        if not V.available():
+            raise RuntimeError(f"快速 OCR 無法使用（Windows 請 pip install -r requirements-windows.txt）；或執行 ollama pull {V.VLM_MODEL} 改用精準模式")
+        engine = "accurate"
     timing = {}
     if payload.get("images"):
         pages = ocr_images(payload["images"][:5], engine, progress)
@@ -338,12 +384,16 @@ def analyze(payload, progress=None):
                            "title": "當事人與車輛資料", "reason": "身分證字號、電話、地址已自動遮罩，不會被保存或送出。請確認買賣雙方名稱、車號、里程與實際相符。",
                            "legal_basis": [], "negotiation_script": "", "supplement_clause": None, "confidence": 0.9, "source": "rules"})
     vehicle = next((re.split(r"\s+(?:儀表|里程|出廠)|　", re.sub(r"^.*?(車輛|車型)[:：]\s*", "", h))[0] for h in header if re.search(r"(車輛|車型)[:：]", h)), None)
+    for r in results:  # 法條代碼 → 全國法規資料庫原文（不經過模型）；補上後來才加入 legal_basis 的代碼
+        arts = r.get("legal_articles") or []
+        have = {a["code"] for a in arts}
+        r["legal_articles"] = arts + E.legal_articles([c for c in r.get("legal_basis", []) if c not in have])
     timing["total_ms"] = round((time.perf_counter() - t0) * 1000)
     return {"title": title or ("中古汽車買賣契約" if car_type == "used" else "新車訂購單"), "vehicle": vehicle,
             "masked": masked_total, "clauses": results, "fin": fin, "fin_alerts": alerts, "fin_fixes": fixes, "template": tsum,
             "ocr_text": "\n\n".join(f"— 第 {i} 頁 —\n" + "\n".join(t for t, _ in lines) for i, lines in enumerate(masked_pages, 1)),
             "timing": timing, "ocr_engine": engine,
-            "engine": f"{'視覺模型 ' + V.VLM_MODEL if engine == 'accurate' else 'Apple Vision'} OCR ＋ {MODEL} ＋ 規則引擎"}
+            "engine": f"{'視覺模型 ' + V.VLM_MODEL if engine == 'accurate' else OCR_NAME} OCR ＋ {MODEL} ＋ 規則引擎"}
 
 
 # ───────────── 背景工作（精準模式要好幾分鐘，前端輪詢進度） ─────────────
@@ -397,8 +447,9 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/api/health":
-            return self._json(200, {"ok": True, "ocr": os.path.exists(OCR_BIN), "model": MODEL, "model_ready": model_ready(),
-                                    "vlm_model": V.VLM_MODEL, "vlm_ready": V.available()})
+            fast, vlm = fast_ocr_ready(), V.available()
+            return self._json(200, {"ok": True, "ocr": fast or vlm, "fast_ocr": fast, "ocr_name": OCR_NAME, "model": MODEL, "model_ready": model_ready(),
+                                    "vlm_model": V.VLM_MODEL, "vlm_ready": vlm})
         if self.path.startswith("/api/job/"):
             job = JOBS.get(self.path.rsplit("/", 1)[-1])
             if not job:
@@ -425,17 +476,23 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    for s in (sys.stdout, sys.stderr):  # Windows 主控台預設 cp950，印 emoji 會出錯
+        s.reconfigure(encoding="utf-8", errors="replace")
     ensure_ocr()
     print(f"模型：{MODEL}（{'已就緒' if model_ready() else '未就緒：請打開 Ollama 並 ollama pull ' + MODEL}）")
     print(f"精準 OCR：{V.VLM_MODEL}（{'已就緒' if V.available() else '未安裝，只能用快速模式；要啟用請 ollama pull ' + V.VLM_MODEL}）")
+    # Windows 的 SO_REUSEADDR 允許兩個程式同時佔用同一個 port（舊伺服器會默默搶走請求），所以關掉
+    ThreadingHTTPServer.allow_reuse_address = sys.platform != "win32"
     try:
         httpd = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
     except OSError as e:
-        if e.errno == 48:  # Address already in use
+        if e.errno in (48, 98, 10048):  # Address already in use（macOS／Linux／Windows）
             sys.exit(f"\n⚠ port {PORT} 已被佔用：可能另一個 server.py 還開著（例如在另一個終端機視窗）。\n"
                      f"  • 直接打開 http://localhost:{PORT} 試試看，可能已經可以用了\n"
-                     f"  • 或先關掉舊的：kill $(lsof -ti tcp:{PORT})\n"
-                     f"  • 或換一個 port：PORT=8766 python3 server.py")
+                     + (f"  • 或先關掉舊的：Stop-Process -Id (Get-NetTCPConnection -LocalPort {PORT}).OwningProcess\n"
+                        f"  • 或換一個 port：$env:PORT=8766; py server.py" if sys.platform == "win32" else
+                        f"  • 或先關掉舊的：kill $(lsof -ti tcp:{PORT})\n"
+                        f"  • 或換一個 port：PORT=8766 python3 server.py"))
         raise
     print(f"契車通原型：http://localhost:{PORT}　（按 Ctrl+C 結束）")
     try:

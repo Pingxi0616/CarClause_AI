@@ -1,0 +1,14 @@
+# 契車通微調模型（Qwen3-4B-Instruct-2507 + LoRA）
+# 先把 train/output/merged 轉成 GGUF（見 SLM_任務說明.md 第 10 節），再在 train/ollama 資料夾執行：
+#   ollama create carclause-qwen3-4b -f Modelfile
+FROM ../gguf/carclause-q8_0.gguf
+
+TEMPLATE """{{- range .Messages }}<|im_start|>{{ .Role }}
+{{ .Content }}<|im_end|>
+{{ end }}<|im_start|>assistant
+"""
+
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|endoftext|>"
+PARAMETER temperature 0
+PARAMETER num_ctx 4096

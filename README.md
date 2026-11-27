@@ -14,21 +14,29 @@
 | `holdout_clauses.json` | 驗證集：15 條新條款＋4 份新報價單（**不可依它調整規則**） |
 | `results/` | 每次評測的報告（`.md` 表格）與明細（`.json`） |
 | `prototype/index.html` | **互動原型**：直接用瀏覽器打開即可操作（離線可用），適合錄 Pitch Demo |
+| `laws/` | 民法、消保法、消保法施行細則全文（全國法規資料庫），含 `ref_index.json`（`CC366`、`CPA11_1` 等代碼 → 條文原文與來源網址）。評測報告與原型的法條依據都從這裡取，不經過模型。更新：`python tools/fetch_laws.py` |
+| `laws/clause_law_map.json` | 條款類型／範本條款／關鍵字 → 法條對照表（法條由程式決定，不讓模型挑），每條附「適用理由」 |
+| `tools/make_train_data.py`、`train/` | 本地模型 LoRA 微調：訓練資料產生、`finetune.py`（Qwen3-4B QLoRA）、`serve.py`（本機 OpenAI 相容端點）。結果見 `SLM_任務說明.md` 第 10 節 |
 | `VLM_合約掃描Prompt.md` | 拍照掃描版的 VLM System／User Prompt、JSON 格式、程式端防呆（尚未實測） |
 
-## 目前結果（qwen2.5:3b，本機 Ollama）
+## 目前結果（qwen3:30b-a3b，本機 Ollama）
 
-以**驗證集**為準（開發集上的 100% 是針對同一批題目調整後的結果，已確認過度擬合）：
+目前預設模型為 **qwen3:30b-a3b**（MoE 架構：總參數 30B、每次只啟用約 3B；約 18GB，RTX 5060 8GB 顯存＋32GB 記憶體的筆電可跑，部分層在 CPU）。思考模式預設關閉。
 
-| 指標 | 只用小模型 | 小模型＋規則引擎 |
+以**驗證集**為準（開發集上的 100% 是針對同一批題目調整後的結果，已確認過度擬合）。兩個模型用的是同一份 Prompt 與規則，換模型後沒有再調整：
+
+| 指標（驗證集） | qwen2.5:3b | qwen3:30b-a3b |
 |---|---|---|
-| 條款燈號正確率（15 題） | 53% | 53% |
+| 條款燈號正確率（15 題） | 53% | **87%** |
+| 邊界案例正確率（7 題） | 43% | **100%** |
 | 應紅判綠 | 0 | 0 |
-| 誤報紅燈／應黃判綠 | 2／3 | 2／3 |
-| 報價單欄位正確率（32 欄） | 72% | 91% |
-| 單次延遲 | 約 2 秒 | — |
+| 誤報紅燈／應黃判綠 | 2／3 | 0／1 |
+| 報價單欄位正確率（32 欄，只用模型 → 規則校正後） | 72% → 91% | 84% → **94%** |
+| 單次延遲（中位數） | 約 2 秒 | 約 4.4 秒（首次載入模型約 30 秒） |
 
-重點：小模型適合做欄位抽取與初篩；條款風險判斷不夠穩，需搭配更大模型、法規檢索與人工複核。詳見 `SLM_任務說明.md` 第 6、7 節。
+**本地微調模型 `carclause-qwen3-4b`**（Qwen3-4B＋LoRA，以民法／消保法條文與 30b-a3b 標註的模擬條款訓練，已匯入 Ollama，4.3GB）：驗證集燈號 93% 落在可接受範圍（與 30b-a3b 相同）、報價單欄位 100%、單條約 1.7 秒（30b-a3b 約 4 秒）。但無法可靠背誦法條（會捏造條文），所以法條原文一律由 `laws/` 提供。使用：`$env:SLM_MODEL="carclause-qwen3-4b"; py server.py`。詳見 `SLM_任務說明.md` 第 10 節。
+
+重點：換成 qwen3:30b-a3b 後，條款判斷明顯進步，H07、H13 的有利條款不再被誤判成紅燈。但仍會放行「賣方不負遲延責任」（H15，應黃判綠），法條代碼偶爾也會選錯，所以規則引擎與人工複核都要保留。詳見 `SLM_任務說明.md` 第 7、8 節；評測報告在 `results/eval_holdout_clauses_qwen3_30b-a3b_20261126_174135.md`。
 
 ## 互動原型
 
@@ -36,7 +44,7 @@
 雙擊 `prototype/index.html`。模擬掃描、貼上文字（規則引擎）可用；上傳照片會以範例結果展示。
 
 ### 方式二：連線本機 AI（真的分析照片）
-需要 macOS、已安裝 Ollama 並下載 `qwen2.5:3b`（分析用）；精準 OCR 另需 `qwen2.5vl:7b`（約 6GB）。在專案資料夾執行：
+需要 macOS 或 Windows 10／11、已安裝 Ollama 並下載 `qwen3:30b-a3b`（分析用，約 18GB；電腦較弱可改用 `qwen2.5:3b`，見下方「換模型」）；精準 OCR 另需 `qwen2.5vl:7b`（約 6GB）。Windows 請先看下方「Windows 安裝」。在專案資料夾執行：
 
 ```bash
 python3 server.py
@@ -44,19 +52,56 @@ python3 server.py
 
 再用瀏覽器打開 http://localhost:8765 ，右上角顯示「🟢 本機 AI 已連線」即可。第一次啟動會自動編譯 OCR 工具（約 30 秒）。
 
-流程：照片 → **OCR**（🎯精準：qwen2.5vl:7b 視覺模型，每頁約 1～2 分鐘；⚡快速：macOS Vision，約 1 秒）→ 個資遮罩 → 條款切分 → **qwen2.5:3b 逐條分級** → **規則引擎覆核**（只升級不降級）→ 分期欄位抽取＋APR 試算。全部在本機執行，照片不會上傳到網路。精準模式會即時顯示 AI 正在讀的文字；同一張照片第二次分析會直接用快取（`.cache/`）。
+流程：照片 → **OCR**（🎯精準：qwen2.5vl:7b 視覺模型，每頁約 1～2 分鐘；⚡快速：macOS Vision／Windows OCR，約 1 秒）→ 個資遮罩 → 條款切分 → **qwen3:30b-a3b 逐條分級** → **規則引擎覆核**（只升級不降級）→ 分期欄位抽取＋APR 試算。全部在本機執行，照片不會上傳到網路。精準模式會即時顯示 AI 正在讀的文字；同一張照片第二次分析會直接用快取（`.cache/`）。
 
 - 上傳頁有「帶入範例照片」按鈕（`prototype/samples/`，團隊自擬的模擬契約），錄 Demo 可直接用。
 - 每張卡片會標示「🤖 小模型判斷」或「⚙️ 規則引擎覆核」，結果頁可展開 OCR 辨識全文。
-- 已知限制：3B 小模型仍會誤判（例如把「不負遲延責任」判綠燈、把對買方有利的泡水車買回條款判紅燈），與驗證集結論一致。
+- 每張卡片的「📖 法條」可點開看全國法規資料庫原文與來源連結（`prototype/law_texts.js`）。
+- 已知限制：模型仍會誤判（例如把「不負遲延責任」判綠燈、法條代碼選錯），與驗證集結論一致。
+- 換模型：`SLM_MODEL=qwen2.5:3b python3 server.py`（Windows PowerShell：先 `$env:SLM_MODEL="qwen2.5:3b"` 再 `py server.py`）。要開啟 Qwen3 的思考模式設 `SLM_THINK=1`（較慢）。
 
 | 檔案 | 用途 |
 |---|---|
 | `server.py` | 本機分析伺服器（只用 Python 標準函式庫，共用 `eval_slm.py` 的 Prompt 與規則） |
 | `tools/ocr.swift` | macOS Vision OCR＋影像前處理（切頁、去紅底、放大；`server.py` 會自動編譯） |
+| `tools/ocr_win.py` | Windows 版快速 OCR（Windows.Media.Ocr＋Pillow 前處理），參數與輸出格式和 `ocr.swift` 相同 |
 | `tools/vlm_ocr.py` | 精準模式 OCR：視覺模型逐字轉錄（串流進度、快取、防重複輸出） |
 | `tools/ocr_eval.py` | OCR 錯字率評測（對照 `tests/ocr/groundtruth.json` 人工標準答案） |
-| `tools/make_samples.swift` | 產生範例契約照片 |
+| `tools/make_samples.swift` | 產生範例契約照片（macOS） |
+| `tools/make_samples.py` | 產生範例契約照片（跨平台，Pillow＋標楷體） |
+
+### Windows 安裝
+
+1. 安裝 Python 3、Ollama（下面兩行擇一或都用 winget），再開一個**新的** PowerShell 視窗：
+
+```powershell
+winget install -e --id Python.Python.3.12
+```
+
+```powershell
+winget install -e --id Ollama.Ollama
+```
+
+2. 安裝 Windows OCR 需要的套件、下載模型：
+
+```powershell
+py -m pip install -r requirements-windows.txt
+```
+
+```powershell
+ollama pull qwen3:30b-a3b
+```
+
+```powershell
+ollama pull qwen2.5vl:7b
+```
+
+3. 啟動：`py server.py`，打開 http://localhost:8765 。
+
+- 快速 OCR 用 Windows 內建的 Windows.Media.Ocr，需要「中文（繁體，台灣）」語言的 OCR 元件（設定 → 時間與語言 → 語言；繁中 Windows 預設已安裝）。
+- Windows OCR 的輸出會自動校正成與 macOS Vision 一致：半形標點轉全形、「囗」勾選框→「□」、「丶」→「、」、「巿」→「市」、行首條次（「一九條」→「第九條」、漏掉的「一、二、」依序補回）、電話號碼中被讀成「一」的橫線。
+- 清晰的照片（例如 `prototype/samples/`）辨識幾乎全對；但字很小的掃描檔，Windows OCR 比 Vision 更差（下表），**真實掃描檔請用精準模式**。
+- 不裝 `requirements-windows.txt` 也能跑：此時只有精準模式（視覺模型）可用，畫面會自動隱藏「快速模式」。
 
 ## OCR 辨識準確度（真實契約掃描檔）
 
@@ -66,6 +111,8 @@ python3 server.py
 |---|---|---|
 | macOS Vision（原始） | 43.2% | 約 1 秒 |
 | macOS Vision＋前處理（切頁、紅通道去底、放大 3 倍） | 26.3% | 約 1 秒 |
+| Windows OCR（原始） | 86.0% | 約 1 秒 |
+| Windows OCR＋同樣前處理 | 73.0% | 約 1 秒 |
 | **qwen2.5vl:7b 視覺模型＋前處理（精準模式）** | **0.3%**（752 字錯 2 字） | 約 2.5 分鐘 |
 
 - **竄改測試**：把第三條改成「買受人同意放棄一切請求，出賣人概不負責」，視覺模型照實轉錄，沒有「背」回經濟部標準範本，可用來抓被偷改的條款。
@@ -74,7 +121,7 @@ python3 server.py
 - 有試 RapidOCR（PaddleOCR 輕量版），但在此環境需從原始碼編譯 OpenCV（數十分鐘），且視覺模型已達 0.3%，故未採用。
 
 ```bash
-python3 tools/ocr_eval.py                # 快速模式（Vision）
+python3 tools/ocr_eval.py                # 快速模式（macOS Vision／Windows OCR；Windows 用 py 取代 python3）
 ```
 
 ```bash
@@ -113,10 +160,10 @@ python3 tools/ocr_eval.py --engine vlm   # 精準模式（視覺模型）
 1. 安裝 Ollama（ollama.com），然後下載模型：
 
 ```bash
-ollama pull qwen2.5:3b
+ollama pull qwen3:30b-a3b
 ```
 
-2. 跑開發集與驗證集：
+2. 跑開發集與驗證集（預設用 qwen3:30b-a3b、關閉思考模式；加 `--think` 可開啟）：
 
 ```bash
 python3 eval_slm.py
@@ -129,7 +176,7 @@ python3 eval_slm.py --data holdout_clauses.json
 3. 換模型比較：
 
 ```bash
-python3 eval_slm.py --model qwen2.5:7b --data holdout_clauses.json
+python3 eval_slm.py --model qwen2.5:3b --data holdout_clauses.json
 ```
 
 只想確認流程能跑、不下載模型：`python3 eval_slm.py --mock`（結果不是成績）。
@@ -138,7 +185,9 @@ python3 eval_slm.py --model qwen2.5:7b --data holdout_clauses.json
 
 - [ ] 企劃書填入成員名單、個人資料、學生證
 - [ ] 核對定金上限、檸檬車條款期間／里程／次數（經濟部最新公告）
-- [ ] 加測 qwen2.5:7b（`SLM_MODEL=qwen2.5:7b python3 server.py` 也可直接換原型用的模型）
+- [x] 換成較大模型實測（qwen3:30b-a3b：驗證集燈號 53% → 87%）
+- [ ] 比較 qwen3:30b-a3b 思考模式（`--think`）是否修正 H15，以及延遲代價
+- [ ] 法條代碼選錯（例：管轄條款選了 CC249）：考慮把 `laws/` 條文摘要放進 Prompt 或依 issue_type 限制可選代碼
 - [ ] 規則改寫成法律概念層級，修完後另寫新驗證集再測
 - [ ] 修正：重複費用名稱會重複計算、「0% APR」未辨識為零利率
 - [ ] OCR 測試集再加幾張不同來源的真實照片（手機拍攝、反光、傾斜）

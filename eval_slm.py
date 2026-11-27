@@ -4,7 +4,7 @@
 
 用法：
   python3 eval_slm.py --mock                 # 不接模型，只驗證流程（輸出＝標準答案，不可當成績）
-  python3 eval_slm.py                        # 預設連本機 Ollama：http://localhost:11434/v1, qwen2.5:3b
+  python3 eval_slm.py                        # 預設連本機 Ollama：http://127.0.0.1:11434/v1, qwen2.5:3b
   python3 eval_slm.py --model llama3.2:3b --task A
   SLM_BASE_URL=https://api.example.com/v1 SLM_API_KEY=xxx SLM_MODEL=xxx python3 eval_slm.py
   python3 eval_slm.py --print-prompts        # 印出 System / User Prompt 模板
@@ -30,9 +30,81 @@ LAW_REFS = {
     "USED_STD": "中古汽車買賣定型化契約應記載及不得記載事項",
     "NEW_STD": "汽車買賣定型化契約應記載及不得記載事項",
 }
+
+# 官方條文原文：tools/fetch_laws.py 從全國法規資料庫下載產生；USED_STD／NEW_STD 為經濟部公告事項，不在其中
+LAW_INDEX_PATH = os.path.join(HERE, "laws", "ref_index.json")
+NON_STATUTE_REFS = {"USED_STD", "NEW_STD"}
+
+
+def load_law_index(path=LAW_INDEX_PATH):
+    if not os.path.exists(path):
+        print(f"⚠ 找不到 {path}，法條原文不會附上；請先執行 python tools/fetch_laws.py", file=sys.stderr)
+        return {}
+    idx = json.load(open(path, encoding="utf-8"))
+    for code in LAW_REFS:
+        if code in NON_STATUTE_REFS:
+            continue
+        if code not in idx:
+            sys.exit(f"法條代碼 {code} 在 {path} 中找不到，請確認條號或重新執行 tools/fetch_laws.py")
+        if idx[code]["text"].strip() in ("（刪除）", "(刪除)"):
+            sys.exit(f"法條代碼 {code}（{idx[code]['citation']}）已刪除，請更新 LAW_REFS")
+    return idx
+
+
+LAW_INDEX = load_law_index()
+
+# 條款類型／範本條款 → 法條：由程式決定，不讓模型挑（模型挑的條號常對不上條款，見 SLM_任務說明.md 第 9 節）
+LAW_MAP_PATH = os.path.join(HERE, "laws", "clause_law_map.json")
+LAW_MAP = json.load(open(LAW_MAP_PATH, encoding="utf-8")) if os.path.exists(LAW_MAP_PATH) else {"issue_types": {}, "template_clauses": {}}
+if LAW_INDEX:
+    LAW_MAP["_kw"] = {f"keywords[{i}]": k["refs"] for i, k in enumerate(LAW_MAP.get("keywords", []))}
+    for _group in ("issue_types", "template_clauses", "_kw"):
+        for _key, _refs in LAW_MAP[_group].items():
+            for _code in _refs:
+                if _code not in LAW_INDEX and _code not in NON_STATUTE_REFS:
+                    sys.exit(f"{LAW_MAP_PATH}：{_group}.{_key} 的 {_code} 在 laws/ref_index.json 找不到")
+# 所有可能出現在結果中的法條代碼（顯示、原型 law_texts.js 用）
+ALL_REFS = sorted(set(LAW_REFS) | {c for g in LAW_MAP.values() if isinstance(g, dict) for m in g.values() for c in m})
+
+
+def decide_refs(issue_type, rule_refs=(), model_refs=(), text="", car_type=None):
+    """回傳 [(code, why)]：議題對照表 → 條文關鍵字 → 規則引擎命中 → 都沒有時才採用模型自選的代碼。
+    關鍵字層不依賴模型的 issue_type，模型議題判錯時仍能對到條文本身提到的事項。"""
+    out = dict(LAW_MAP["issue_types"].get(issue_type, {}))
+    for kw in LAW_MAP.get("keywords", []):
+        if text and re.search(kw["pattern"], text):
+            for c, why in kw["refs"].items():
+                out.setdefault(c, why)
+    for c in rule_refs:
+        out.setdefault(c, "")
+    if not out:
+        for c in model_refs:
+            out.setdefault(c, "（模型判斷，請人工確認是否適用）")
+    for c in LAW_MAP.get("exclude_for_car_type", {}).get(car_type, {}):  # 例：中古車不適用民法第364條
+        out.pop(c, None)
+    return list(out.items())
+
+
+def template_refs(template_clause_id):
+    return list(LAW_MAP["template_clauses"].get(template_clause_id, {}).items())
+
+
+def legal_articles(refs):
+    """refs 為代碼或 (代碼, 適用理由)；轉成官方條文原文與來源網址。條文一律來自 laws/，不經過模型。"""
+    out = []
+    for item in refs:
+        code, why = item if isinstance(item, (tuple, list)) else (item, "")
+        a = LAW_INDEX.get(code)
+        if a:
+            out.append({"code": code, "citation": a["citation"], "why": why, "text": a["text"], "url": a["url"]})
+        else:
+            out.append({"code": code, "citation": LAW_REFS.get(code, code), "why": why, "text": None, "url": None})
+    return out
+
+
 ISSUE_TYPES = ["as_is_disclaimer", "vehicle_condition_disclosure", "mileage_tamper",
                "review_period_waiver", "deposit_excess", "financing_disclosure",
-               "oral_promise", "lemon_law", "jurisdiction", "other"]
+               "oral_promise", "lemon_law", "jurisdiction", "delivery_delay", "other"]
 LEVELS = ["green", "yellow", "red"]
 RANK = {k: i for i, k in enumerate(LEVELS)}
 
@@ -56,6 +128,7 @@ SYSTEM_A = f"""你是台灣汽車買賣契約的條款風險初篩器。只輸�
 6. 「自願」「已充分審閱」等字眼不會讓不利條款變成合法。
 7. 「一般慣例」「正常商業慣例」「買方已同意」都不是判green的理由；只要對買方不利或資訊不足，至少判yellow。
 8. 不要自己計算比例或利率；不確定時判yellow，needs_human_review 設 true。
+9. plain_explanation 與 suggested_action 不要寫法條條號、天數或金額門檻（法條由系統另外附上原文）。
 
 輸出格式：
 {{"risk_level":"red|yellow|green","issue_type":"{'|'.join(ISSUE_TYPES)}","legal_refs":[只能從 {'、'.join(LAW_REFS)} 中選0~3個],"plain_explanation":"給一般消費者看的白話說明，80字內","suggested_action":"建議追問或協商方向，60字內","needs_human_review":true或false}}
@@ -85,10 +158,13 @@ CAR_ZH = {"used": "中古車", "new": "新車"}
 
 
 # ───────────────────────── 模型呼叫 ─────────────────────────
-def call_llm(system, user, args):
+def call_llm(system, user, args, temperature=0):
     url = args.base_url.rstrip("/") + "/chat/completions"
-    body = {"model": args.model, "temperature": 0, "max_tokens": 500,
+    think = getattr(args, "think", False)
+    body = {"model": args.model, "temperature": temperature, "max_tokens": 4000 if think else 500,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}]}
+    if not think:  # Qwen3 等推理模型：關掉思考，否則推理過程會吃光 max_tokens（Ollama 支援 none）
+        body["reasoning_effort"] = "none"
     if args.json_mode:
         body["response_format"] = {"type": "json_object"}
     headers = {"Content-Type": "application/json"}
@@ -102,7 +178,8 @@ def call_llm(system, user, args):
 
 def parse_json(raw):
     """容錯解析：去掉 ```json 圍欄，取第一個 {...}。"""
-    raw = re.sub(r"```(?:json)?", "", raw or "")
+    raw = re.sub(r"<think>.*?</think>", "", raw or "", flags=re.S)  # 推理模型把思考寫進內容時
+    raw = re.sub(r"```(?:json)?", "", raw)
     m = re.search(r"\{.*\}", raw, re.S)
     if not m:
         raise ValueError("no JSON object")
@@ -110,19 +187,26 @@ def parse_json(raw):
 
 
 def run_slm(system, user, args, mock_output=None):
-    """回傳 (parsed_or_None, raw, latency_ms, attempts)。JSON 失敗會重試一次。"""
+    """回傳 (parsed_or_None, raw, latency_ms, attempts)。失敗最多重試兩次；三次都失敗回傳 None（呼叫端降為黃燈＋人工複核）。"""
     if args.mock:
         return mock_output, json.dumps(mock_output, ensure_ascii=False), 0.0, 1
     raw, t0 = "", time.perf_counter()
-    for attempt in (1, 2):
+    for attempt in (1, 2, 3):
+        # 第一次 temperature=0；重試時略升溫，避免同一輸入卡在同一個重複迴圈
+        temp = 0 if attempt == 1 else 0.4
         try:
-            raw = call_llm(system, user if attempt == 1 else user + "\n只輸出JSON物件。", args)
+            raw = call_llm(system, user if attempt == 1 else user + "\n只輸出JSON物件。", args, temp)
             return parse_json(raw), raw, (time.perf_counter() - t0) * 1000, attempt
         except (ValueError, json.JSONDecodeError):
             continue
+        except urllib.error.HTTPError as e:  # 例：Ollama「token repeat limit reached」（模型重複輸出被中止）
+            if e.code >= 500:
+                raw = f"HTTP {e.code}: {e.read()[:300].decode('utf-8', 'replace')}"
+                continue
+            sys.exit(f"模型端點回傳 HTTP {e.code}：{e.read()[:300]!r}")
         except urllib.error.URLError as e:
             sys.exit(f"無法連線到模型 {args.base_url}：{e}\n請先啟動模型服務，或加 --mock 只測流程。")
-    return None, raw, (time.perf_counter() - t0) * 1000, 2
+    return None, raw, (time.perf_counter() - t0) * 1000, 3
 
 
 # ───────────────────────── 任務 A：驗證＋規則引擎 ─────────────────────────
@@ -186,14 +270,36 @@ def rules_a(text):
     return hits
 
 
-def combine_a(slm, hits):
+_LAW_MENTION = re.compile(
+    r"(?:依據?|根據|違反|參照|按)?\s*(?:民法|消保法|消費者保護法)?\s*"
+    r"第\s*[0-9０-９一二三四五六七八九十百]+\s*條(?:之\s*[0-9一二三四五六七八九十]+)?"
+    r"(?:\s*第?\s*[0-9一二三四五六七八九十]+\s*項)?"
+    r"(?:\s*[及、和與]\s*第\s*[0-9０-９一二三四五六七八九十百]+\s*條(?:之\s*[0-9一二三四五六七八九十]+)?)*"
+    r"(?:規定|之規定)?\s*[，,]?")
+
+
+def strip_law_mentions(s):
+    """移除模型自由文字中的條號（例：「依民法第366條，」「違反民法第359條及第366條」）。"""
+    out = _LAW_MENTION.sub("", s)
+    out = re.sub(r"[，,]\s*([，,。])", r"", out)
+    return re.sub(r"^\s*[，,]\s*", "", out).strip()
+
+
+def combine_a(slm, hits, text="", car_type=None):
     final = dict(slm)
     for level, issue, refs, reason in hits:
         if RANK[level] > RANK[final["risk_level"]]:
             final["risk_level"], final["issue_type"] = level, issue
             final["needs_human_review"] = True
-        final["legal_refs"] = sorted(set(final.get("legal_refs", [])) | set(refs))
     final["rule_reasons"] = [h[3] for h in hits]
+    for k in ("plain_explanation", "suggested_action"):  # 模型說明裡自行寫出的條號不可靠，一律移除，改看系統附上的法條
+        if isinstance(final.get(k), str):
+            final[k] = strip_law_mentions(final[k])
+    final["model_legal_refs"] = slm.get("legal_refs", [])  # 只留作紀錄，最終法條由對照表決定
+    rule_refs = [c for h in hits for c in h[2]]
+    refs = decide_refs(final["issue_type"], rule_refs, final["model_legal_refs"], text, car_type)
+    final["legal_refs"] = [c for c, _ in refs]
+    final["legal_articles"] = legal_articles(refs)
     return final
 
 
@@ -328,7 +434,7 @@ def eval_a(samples, args):
         slm, errs = validate_a(parsed) if parsed is not None else ({"risk_level": "yellow", "issue_type": "other",
                                                                    "legal_refs": [], "needs_human_review": True},
                                                                   ["JSON parse failed"])
-        final = combine_a(slm, rules_a(c["text"]))
+        final = combine_a(slm, rules_a(c["text"]), c["text"], c["car_type"])
         rows.append({"id": c["id"], "edge_case": c["edge_case"], "expected": c["expected"]["risk_level"],
                      "acceptable": c["acceptable"], "slm_level": slm["risk_level"], "final_level": final["risk_level"],
                      "slm_ok": slm["risk_level"] in c["acceptable"], "final_ok": final["risk_level"] in c["acceptable"],
@@ -380,10 +486,32 @@ def write_report(a, b, args, path_base):
                   f"| 紅燈漏判數（應紅判綠） | {sum(r['expected'] == 'red' and r['slm_level'] == 'green' for r in a)} | {sum(r['expected'] == 'red' and r['final_level'] == 'green' for r in a)} |",
                   f"| issue_type 正確率 | — | {pct([r['issue_ok'] for r in a])} |",
                   f"| JSON 一次成功率 | {pct([r['json_valid'] and r['attempts'] == 1 for r in a])} | — |", "",
-                  "| 題號 | 邊界 | 預期 | SLM | SLM＋規則 | 結果 |", "|---|---|---|---|---|---|"]
+                  "| 題號 | 邊界 | 預期 | SLM | SLM＋規則 | 結果 | 議題 | 法條（對照表決定） | 模型自選法條（僅供參考） |",
+                  "|---|---|---|---|---|---|---|---|---|"]
         lines += [f"| {r['id']} | {'✓' if r['edge_case'] else ''} | {r['expected']} | {r['slm_level']} | "
-                  f"{r['final_level']} | {'✓' if r['final_ok'] else '✗'} |" for r in a]
+                  f"{r['final_level']} | {'✓' if r['final_ok'] else '✗'} | {r['final']['issue_type']} | "
+                  f"{'、'.join(r['final']['legal_refs']) or '—'} | {'、'.join(r['final'].get('model_legal_refs', [])) or '—'} |"
+                  for r in a]
         lines.append("")
+        cited = {}
+        for r in a:
+            for art in r["final"].get("legal_articles", []):
+                e = cited.setdefault(art["code"], {**art, "ids": [], "whys": []})
+                e["ids"].append(r["id"])
+                if art.get("why") and art["why"] not in e["whys"]:
+                    e["whys"].append(art["why"])
+        if cited:
+            lines += ["### 引用法條原文（全國法規資料庫）", ""]
+            for code in sorted(cited, key=lambda c: (c in NON_STATUTE_REFS, c)):
+                art = cited[code]
+                head = f"- **{art['citation']}**（{code}，引用於 {'、'.join(art['ids'])}）"
+                if art["url"]:
+                    head += f" [來源]({art['url']})"
+                lines.append(head)
+                lines += [f"  - 適用理由：{w}" for w in art["whys"]]
+                lines += ([f"  > {t}" for t in art["text"].split("\n")] if art["text"]
+                          else ["  > 經濟部公告之定型化契約應記載及不得記載事項，原文未收錄於 laws/"])
+            lines.append("")
     if b:
         lines += ["## 任務 B：分期／報價單欄位抽取＋APR 試算", "",
                   "| 文件 | 欄位正確率（SLM → 規則校正後） | 貸款額 | 總還款 | 實質APR（不含費用） | 實質APR（含費用） | 警示 |",
@@ -409,8 +537,9 @@ def main():
     p = argparse.ArgumentParser(description="契車通 SLM 評測")
     p.add_argument("--data", default=os.path.join(HERE, "sample_clauses.json"))
     p.add_argument("--task", choices=["A", "B", "all"], default="all")
-    p.add_argument("--base-url", default=os.getenv("SLM_BASE_URL", "http://localhost:11434/v1"))
-    p.add_argument("--model", default=os.getenv("SLM_MODEL", "qwen2.5:3b"))
+    p.add_argument("--base-url", default=os.getenv("SLM_BASE_URL", "http://127.0.0.1:11434/v1"))  # localhost 在 Windows 每次多 2 秒
+    p.add_argument("--model", default=os.getenv("SLM_MODEL", "qwen3:30b-a3b"))
+    p.add_argument("--think", action="store_true", help="開啟推理模型的思考模式（較慢；預設關閉）")
     p.add_argument("--api-key", default=os.getenv("SLM_API_KEY", ""))
     p.add_argument("--timeout", type=int, default=60)
     p.add_argument("--no-json-mode", dest="json_mode", action="store_false", help="端點不支援 response_format 時使用")

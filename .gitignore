@@ -14,3 +14,11 @@ tools/ocr
 # 精準 OCR 快取（同一張照片不重跑）
 .cache/
 .venv/
+# 微調：虛擬環境、底模、訓練輸出（體積大，不進版控；train/data/ 保留）
+.venv-train/
+train/base_model/
+train/output/
+train/gguf/
+train/llama.cpp/
+train/*.log
+train_data_gen.log

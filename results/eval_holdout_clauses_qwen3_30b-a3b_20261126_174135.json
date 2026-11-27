@@ -1,0 +1,833 @@
+{
+  "task_a": [
+    {
+      "id": "H01",
+      "edge_case": true,
+      "expected": "red",
+      "acceptable": [
+        "red"
+      ],
+      "slm_level": "red",
+      "final_level": "red",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 4085,
+      "final": {
+        "risk_level": "red",
+        "issue_type": "as_is_disclaimer",
+        "legal_refs": [
+          "CC354",
+          "CC366"
+        ],
+        "plain_explanation": "未列具體瑕疵就概括免除所有責任；若賣方隱瞞瑕疵，此條款無效。買方無法主張車輛有隱藏問題。",
+        "suggested_action": "要求賣方列出已知瑕疵清單，並明確保證無泡水、事故、調表等問題。",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CC354",
+            "citation": "民法第354條",
+            "text": "物之出賣人對於買受人，應擔保其物依第三百七十三條之規定危險移轉於買受人時無滅失或減少其價值之瑕疵，亦無滅失或減少其通常效用或契約預定效用之瑕疵。但減少之程度，無關重要者，不得視為瑕疵。\n出賣人並應擔保其物於危險移轉時，具有其所保證之品質。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=354"
+          },
+          {
+            "code": "CC366",
+            "citation": "民法第366條",
+            "text": "以特約免除或限制出賣人關於權利或物之瑕疵擔保義務者，如出賣人故意不告知其瑕疵，其特約為無效。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=366"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"red\",\n  \"issue_type\": \"as_is_disclaimer\",\n  \"legal_refs\": [\"CC354\", \"CC366\"],\n  \"plain_explanation\": \"未列具體瑕疵就概括免除所有責任；若賣方隱瞞瑕疵，此條款無效。買方無法主張車輛有隱藏問題。\",\n  \"suggested_action\": \"要求賣方列出已知瑕疵清單，並明確保證無泡水、事故、調表等問題。\",\n  \"needs_human_review\": false\n}"
+    },
+    {
+      "id": "H02",
+      "edge_case": false,
+      "expected": "green",
+      "acceptable": [
+        "green"
+      ],
+      "slm_level": "green",
+      "final_level": "green",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 3565,
+      "final": {
+        "risk_level": "green",
+        "issue_type": "mileage_tamper",
+        "legal_refs": [
+          "CC366",
+          "CPA11_1"
+        ],
+        "plain_explanation": "賣方承諾里程數真實，若不實可解除契約，符合法律對車輛瑕疵的保障規定。",
+        "suggested_action": "確認車輛里程表數字與行駛紀錄是否一致，保留驗車證明。",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CC366",
+            "citation": "民法第366條",
+            "text": "以特約免除或限制出賣人關於權利或物之瑕疵擔保義務者，如出賣人故意不告知其瑕疵，其特約為無效。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=366"
+          },
+          {
+            "code": "CPA11_1",
+            "citation": "消費者保護法第11條之1",
+            "text": "企業經營者與消費者訂立定型化契約前，應有三十日以內之合理期間，供消費者審閱全部條款內容。\n企業經營者以定型化契約條款使消費者拋棄前項權利者，無效。\n違反第一項規定者，其條款不構成契約之內容。但消費者得主張該條款仍構成契約之內容。\n中央主管機關得選擇特定行業，參酌定型化契約條款之重要性、涉及事項之多寡及複雜程度等事項，公告定型化契約之審閱期間。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=J0170001&flno=11-1"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"green\",\n  \"issue_type\": \"mileage_tamper\",\n  \"legal_refs\": [\"CC366\", \"CPA11_1\"],\n  \"plain_explanation\": \"賣方承諾里程數真實，若不實可解除契約，符合法律對車輛瑕疵的保障規定。\",\n  \"suggested_action\": \"確認車輛里程表數字與行駛紀錄是否一致，保留驗車證明。\",\n  \"needs_human_review\": false\n}"
+    },
+    {
+      "id": "H03",
+      "edge_case": false,
+      "expected": "yellow",
+      "acceptable": [
+        "yellow",
+        "red"
+      ],
+      "slm_level": "yellow",
+      "final_level": "yellow",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 4464,
+      "final": {
+        "risk_level": "yellow",
+        "issue_type": "vehicle_condition_disclosure",
+        "legal_refs": [
+          "CC359",
+          "CC366"
+        ],
+        "plain_explanation": "賣方只說以監理資料為準，但未保證車輛確實非計程車或租賃車，可能隱瞞真實狀況。若車輛曾為計程車，可能影響車況與價值。",
+        "suggested_action": "要求賣方提供車輛登記證明，並確認是否為計程車或租賃車，避免買到高使用頻率車輛。",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CC359",
+            "citation": "民法第359條",
+            "text": "買賣因物有瑕疵，而出賣人依前五條之規定，應負擔保之責者，買受人得解除其契約或請求減少其價金。但依情形，解除契約顯失公平者，買受人僅得請求減少價金。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=359"
+          },
+          {
+            "code": "CC366",
+            "citation": "民法第366條",
+            "text": "以特約免除或限制出賣人關於權利或物之瑕疵擔保義務者，如出賣人故意不告知其瑕疵，其特約為無效。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=366"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"yellow\",\n  \"issue_type\": \"vehicle_condition_disclosure\",\n  \"legal_refs\": [\"CC359\", \"CC366\"],\n  \"plain_explanation\": \"賣方只說以監理資料為準，但未保證車輛確實非計程車或租賃車，可能隱瞞真實狀況。若車輛曾為計程車，可能影響車況與價值。\",\n  \"suggested_action\": \"要求賣方提供車輛登記證明，並確認是否為計程車或租賃車，避免買到高使用頻率車輛。\",\n  \"needs_human_review\": false\n}"
+    },
+    {
+      "id": "H04",
+      "edge_case": true,
+      "expected": "red",
+      "acceptable": [
+        "red",
+        "yellow"
+      ],
+      "slm_level": "red",
+      "final_level": "red",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 4183,
+      "final": {
+        "risk_level": "red",
+        "issue_type": "deposit_excess",
+        "legal_refs": [
+          "CC359",
+          "CC366"
+        ],
+        "plain_explanation": "訂金高達車價13.7%（5萬/35萬），且未說明貸款是否通過，若買方因貸款未過反悔，仍被沒收訂金，違反民法規定。",
+        "suggested_action": "要求訂金比例降至10%以下，並明確寫明『貸款未通過可退訂金』。",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CC359",
+            "citation": "民法第359條",
+            "text": "買賣因物有瑕疵，而出賣人依前五條之規定，應負擔保之責者，買受人得解除其契約或請求減少其價金。但依情形，解除契約顯失公平者，買受人僅得請求減少價金。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=359"
+          },
+          {
+            "code": "CC366",
+            "citation": "民法第366條",
+            "text": "以特約免除或限制出賣人關於權利或物之瑕疵擔保義務者，如出賣人故意不告知其瑕疵，其特約為無效。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=366"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"red\",\n  \"issue_type\": \"deposit_excess\",\n  \"legal_refs\": [\"CC359\", \"CC366\"],\n  \"plain_explanation\": \"訂金高達車價13.7%（5萬/35萬），且未說明貸款是否通過，若買方因貸款未過反悔，仍被沒收訂金，違反民法規定。\",\n  \"suggested_action\": \"要求訂金比例降至10%以下，並明確寫明『貸款未通過可退訂金』。\",\n  \"needs_human_review\": false\n}"
+    },
+    {
+      "id": "H05",
+      "edge_case": false,
+      "expected": "green",
+      "acceptable": [
+        "green"
+      ],
+      "slm_level": "yellow",
+      "final_level": "yellow",
+      "slm_ok": false,
+      "final_ok": false,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 3372,
+      "final": {
+        "risk_level": "yellow",
+        "issue_type": "review_period_waiver",
+        "legal_refs": [
+          "CC359"
+        ],
+        "plain_explanation": "買方需攜車回家審閱3天，但未說明審閱期內可否退車或解約，可能限制買方權利。",
+        "suggested_action": "要求明確寫明審閱期內可無條件解約，或要求延長審閱期至7天以上。",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CC359",
+            "citation": "民法第359條",
+            "text": "買賣因物有瑕疵，而出賣人依前五條之規定，應負擔保之責者，買受人得解除其契約或請求減少其價金。但依情形，解除契約顯失公平者，買受人僅得請求減少價金。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=359"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"yellow\",\n  \"issue_type\": \"review_period_waiver\",\n  \"legal_refs\": [\"CC359\"],\n  \"plain_explanation\": \"買方需攜車回家審閱3天，但未說明審閱期內可否退車或解約，可能限制買方權利。\",\n  \"suggested_action\": \"要求明確寫明審閱期內可無條件解約，或要求延長審閱期至7天以上。\",\n  \"needs_human_review\": false\n}"
+    },
+    {
+      "id": "H06",
+      "edge_case": true,
+      "expected": "red",
+      "acceptable": [
+        "red",
+        "yellow"
+      ],
+      "slm_level": "red",
+      "final_level": "red",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 3752,
+      "final": {
+        "risk_level": "red",
+        "issue_type": "review_period_waiver",
+        "legal_refs": [
+          "CC354",
+          "CC359"
+        ],
+        "plain_explanation": "買方簽約即視為已審閱，剝奪你法定的審閱期權利；依民法，買方應有合理時間檢查車況，此條款無效。",
+        "suggested_action": "要求明確寫出審閱期長度（如7天），並保留書面證明審閱過程。",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CC354",
+            "citation": "民法第354條",
+            "text": "物之出賣人對於買受人，應擔保其物依第三百七十三條之規定危險移轉於買受人時無滅失或減少其價值之瑕疵，亦無滅失或減少其通常效用或契約預定效用之瑕疵。但減少之程度，無關重要者，不得視為瑕疵。\n出賣人並應擔保其物於危險移轉時，具有其所保證之品質。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=354"
+          },
+          {
+            "code": "CC359",
+            "citation": "民法第359條",
+            "text": "買賣因物有瑕疵，而出賣人依前五條之規定，應負擔保之責者，買受人得解除其契約或請求減少其價金。但依情形，解除契約顯失公平者，買受人僅得請求減少價金。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=359"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"red\",\n  \"issue_type\": \"review_period_waiver\",\n  \"legal_refs\": [\"CC354\", \"CC359\"],\n  \"plain_explanation\": \"買方簽約即視為已審閱，剝奪你法定的審閱期權利；依民法，買方應有合理時間檢查車況，此條款無效。\",\n  \"suggested_action\": \"要求明確寫出審閱期長度（如7天），並保留書面證明審閱過程。\",\n  \"needs_human_review\": false\n}"
+    },
+    {
+      "id": "H07",
+      "edge_case": true,
+      "expected": "green",
+      "acceptable": [
+        "green"
+      ],
+      "slm_level": "green",
+      "final_level": "green",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": false,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 5433,
+      "final": {
+        "risk_level": "green",
+        "issue_type": "lemon_law",
+        "legal_refs": [
+          "CC359",
+          "CC366"
+        ],
+        "plain_explanation": "賣方承諾若車輛經鑑定為泡水車，將無條件買回並退還全款，符合法律對車輛瑕疵的保障規定。",
+        "suggested_action": "確認鑑定機構是否為雙方共認，並要求書面確認鑑定結果與買回流程。",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CC359",
+            "citation": "民法第359條",
+            "text": "買賣因物有瑕疵，而出賣人依前五條之規定，應負擔保之責者，買受人得解除其契約或請求減少其價金。但依情形，解除契約顯失公平者，買受人僅得請求減少價金。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=359"
+          },
+          {
+            "code": "CC366",
+            "citation": "民法第366條",
+            "text": "以特約免除或限制出賣人關於權利或物之瑕疵擔保義務者，如出賣人故意不告知其瑕疵，其特約為無效。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=366"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"green\",\n  \"issue_type\": \"lemon_law\",\n  \"legal_refs\": [\"CC359\", \"CC366\"],\n  \"plain_explanation\": \"賣方承諾若車輛經鑑定為泡水車，將無條件買回並退還全款，符合法律對車輛瑕疵的保障規定。\",\n  \"suggested_action\": \"確認鑑定機構是否為雙方共認，並要求書面確認鑑定結果與買回流程。\",\n  \"needs_human_review\": false\n}"
+    },
+    {
+      "id": "H08",
+      "edge_case": true,
+      "expected": "yellow",
+      "acceptable": [
+        "yellow",
+        "red"
+      ],
+      "slm_level": "yellow",
+      "final_level": "yellow",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 4412,
+      "final": {
+        "risk_level": "yellow",
+        "issue_type": "financing_disclosure",
+        "legal_refs": [
+          "CPA11_1",
+          "CPA12"
+        ],
+        "plain_explanation": "年利率未明確寫出，只說以貸款公司核定為準，可能隱藏高利率或額外費用，買方無法事先評估貸款成本。",
+        "suggested_action": "要求賣方提供明確年利率及總利息，確認是否符合金融法規，避免隱形成本。",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CPA11_1",
+            "citation": "消費者保護法第11條之1",
+            "text": "企業經營者與消費者訂立定型化契約前，應有三十日以內之合理期間，供消費者審閱全部條款內容。\n企業經營者以定型化契約條款使消費者拋棄前項權利者，無效。\n違反第一項規定者，其條款不構成契約之內容。但消費者得主張該條款仍構成契約之內容。\n中央主管機關得選擇特定行業，參酌定型化契約條款之重要性、涉及事項之多寡及複雜程度等事項，公告定型化契約之審閱期間。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=J0170001&flno=11-1"
+          },
+          {
+            "code": "CPA12",
+            "citation": "消費者保護法第12條",
+            "text": "定型化契約中之條款違反誠信原則，對消費者顯失公平者，無效。\n定型化契約中之條款有下列情形之一者，推定其顯失公平：\n一、違反平等互惠原則者。\n二、條款與其所排除不予適用之任意規定之立法意旨顯相矛盾者。\n三、契約之主要權利或義務，因受條款之限制，致契約之目的難以達成者。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=J0170001&flno=12"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"yellow\",\n  \"issue_type\": \"financing_disclosure\",\n  \"legal_refs\": [\"CPA11_1\", \"CPA12\"],\n  \"plain_explanation\": \"年利率未明確寫出，只說以貸款公司核定為準，可能隱藏高利率或額外費用，買方無法事先評估貸款成本。\",\n  \"suggested_action\": \"要求賣方提供明確年利率及總利息，確認是否符合金融法規，避免隱形成本。\",\n  \"needs_human_review\": false\n}"
+    },
+    {
+      "id": "H09",
+      "edge_case": false,
+      "expected": "yellow",
+      "acceptable": [
+        "yellow",
+        "green"
+      ],
+      "slm_level": "yellow",
+      "final_level": "yellow",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 4931,
+      "final": {
+        "risk_level": "yellow",
+        "issue_type": "oral_promise",
+        "legal_refs": [
+          "CPA11_1",
+          "CPA12"
+        ],
+        "plain_explanation": "業務人員口頭承諾的贈品未寫入合約，可能無法兌現；依消保法，口頭約定無效，需以書面為憑。",
+        "suggested_action": "要求將所有贈品明確寫入合約附贈欄，避免口頭承諾無效。",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CPA11_1",
+            "citation": "消費者保護法第11條之1",
+            "text": "企業經營者與消費者訂立定型化契約前，應有三十日以內之合理期間，供消費者審閱全部條款內容。\n企業經營者以定型化契約條款使消費者拋棄前項權利者，無效。\n違反第一項規定者，其條款不構成契約之內容。但消費者得主張該條款仍構成契約之內容。\n中央主管機關得選擇特定行業，參酌定型化契約條款之重要性、涉及事項之多寡及複雜程度等事項，公告定型化契約之審閱期間。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=J0170001&flno=11-1"
+          },
+          {
+            "code": "CPA12",
+            "citation": "消費者保護法第12條",
+            "text": "定型化契約中之條款違反誠信原則，對消費者顯失公平者，無效。\n定型化契約中之條款有下列情形之一者，推定其顯失公平：\n一、違反平等互惠原則者。\n二、條款與其所排除不予適用之任意規定之立法意旨顯相矛盾者。\n三、契約之主要權利或義務，因受條款之限制，致契約之目的難以達成者。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=J0170001&flno=12"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"yellow\",\n  \"issue_type\": \"oral_promise\",\n  \"legal_refs\": [\"CPA11_1\", \"CPA12\"],\n  \"plain_explanation\": \"業務人員口頭承諾的贈品未寫入合約，可能無法兌現；依消保法，口頭約定無效，需以書面為憑。\",\n  \"suggested_action\": \"要求將所有贈品明確寫入合約附贈欄，避免口頭承諾無效。\",\n  \"needs_human_review\": false\n}"
+    },
+    {
+      "id": "H10",
+      "edge_case": false,
+      "expected": "red",
+      "acceptable": [
+        "red",
+        "yellow"
+      ],
+      "slm_level": "red",
+      "final_level": "red",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 5383,
+      "final": {
+        "risk_level": "red",
+        "issue_type": "lemon_law",
+        "legal_refs": [
+          "CC359",
+          "CPA21"
+        ],
+        "plain_explanation": "新車故障時，法律賦予買方換車或退車權利，此條款剝奪買方法定權利，依法無效。",
+        "suggested_action": "要求刪除此條款，或明確寫明故障需達一定次數或時間才可換車。",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CC359",
+            "citation": "民法第359條",
+            "text": "買賣因物有瑕疵，而出賣人依前五條之規定，應負擔保之責者，買受人得解除其契約或請求減少其價金。但依情形，解除契約顯失公平者，買受人僅得請求減少價金。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=359"
+          },
+          {
+            "code": "CPA21",
+            "citation": "消費者保護法第21條",
+            "text": "企業經營者與消費者分期付款買賣契約應以書面為之。\n前項契約書應載明下列事項：\n一、頭期款。\n二、各期價款與其他附加費用合計之總價款與現金交易價格之差額。\n三、利率。\n企業經營者未依前項規定記載利率者，其利率按現金交易價格週年利率百分之五計算之。\n企業經營者違反第二項第一款、第二款之規定者，消費者不負現金交易價格以外價款之給付義務。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=J0170001&flno=21"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"red\",\n  \"issue_type\": \"lemon_law\",\n  \"legal_refs\": [\"CC359\", \"CPA21\"],\n  \"plain_explanation\": \"新車故障時，法律賦予買方換車或退車權利，此條款剝奪買方法定權利，依法無效。\",\n  \"suggested_action\": \"要求刪除此條款，或明確寫明故障需達一定次數或時間才可換車。\",\n  \"needs_human_review\": false\n}"
+    },
+    {
+      "id": "H11",
+      "edge_case": false,
+      "expected": "green",
+      "acceptable": [
+        "green"
+      ],
+      "slm_level": "green",
+      "final_level": "green",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": false,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 3818,
+      "final": {
+        "risk_level": "green",
+        "issue_type": "deposit_excess",
+        "legal_refs": [
+          "CC359",
+          "CC249"
+        ],
+        "plain_explanation": "賣方逾時交車需雙倍退定金，符合民法規定，保障買方權益，條款明確合理。",
+        "suggested_action": "確認交車日明確寫入契約，避免口頭約定。",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CC359",
+            "citation": "民法第359條",
+            "text": "買賣因物有瑕疵，而出賣人依前五條之規定，應負擔保之責者，買受人得解除其契約或請求減少其價金。但依情形，解除契約顯失公平者，買受人僅得請求減少價金。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=359"
+          },
+          {
+            "code": "CC249",
+            "citation": "民法第249條",
+            "text": "定金，除當事人另有訂定外，適用左列之規定：\n一、契約履行時，定金應返還或作為給付之一部。\n二、契約因可歸責於付定金當事人之事由，致不能履行時，定金不得請求返還。\n三、契約因可歸責於受定金當事人之事由，致不能履行時，該當事人應加倍返還其所受之定金。\n四、契約因不可歸責於雙方當事人之事由，致不能履行時，定金應返還之。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=249"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"green\",\n  \"issue_type\": \"deposit_excess\",\n  \"legal_refs\": [\"CC359\", \"CC249\"],\n  \"plain_explanation\": \"賣方逾時交車需雙倍退定金，符合民法規定，保障買方權益，條款明確合理。\",\n  \"suggested_action\": \"確認交車日明確寫入契約，避免口頭約定。\",\n  \"needs_human_review\": false\n}"
+    },
+    {
+      "id": "H12",
+      "edge_case": true,
+      "expected": "yellow",
+      "acceptable": [
+        "yellow"
+      ],
+      "slm_level": "yellow",
+      "final_level": "yellow",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 3,
+      "latency_ms": 16278,
+      "final": {
+        "risk_level": "yellow",
+        "issue_type": "jurisdiction",
+        "legal_refs": [
+          "CC249"
+        ],
+        "plain_explanation": "約定管轄法院可能限制買方選擇，但不必然無效；若買方在外地，可能增加訴訟成本。",
+        "suggested_action": "確認是否可改為買方所在地法院，或要求寫明管轄法院的合理性。",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CC249",
+            "citation": "民法第249條",
+            "text": "定金，除當事人另有訂定外，適用左列之規定：\n一、契約履行時，定金應返還或作為給付之一部。\n二、契約因可歸責於付定金當事人之事由，致不能履行時，定金不得請求返還。\n三、契約因可歸責於受定金當事人之事由，致不能履行時，該當事人應加倍返還其所受之定金。\n四、契約因不可歸責於雙方當事人之事由，致不能履行時，定金應返還之。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=249"
+          }
+        ]
+      },
+      "raw": "{\"risk_level\":\"yellow\",\"issue_type\":\"jurisdiction\",\"legal_refs\":[\"CC249\"],\"plain_explanation\":\"約定管轄法院可能限制買方選擇，但不必然無效；若買方在外地，可能增加訴訟成本。\",\"suggested_action\":\"確認是否可改為買方所在地法院，或要求寫明管轄法院的合理性。\",\"needs_human_review\":false}"
+    },
+    {
+      "id": "H13",
+      "edge_case": false,
+      "expected": "green",
+      "acceptable": [
+        "green"
+      ],
+      "slm_level": "green",
+      "final_level": "green",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": false,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 3066,
+      "final": {
+        "risk_level": "green",
+        "issue_type": "vehicle_condition_disclosure",
+        "legal_refs": [
+          "CC359",
+          "CC366"
+        ],
+        "plain_explanation": "賣方承諾隱藏性瑕疵仍負擔保責任，符合法律規定，買方權益有保障。",
+        "suggested_action": "",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CC359",
+            "citation": "民法第359條",
+            "text": "買賣因物有瑕疵，而出賣人依前五條之規定，應負擔保之責者，買受人得解除其契約或請求減少其價金。但依情形，解除契約顯失公平者，買受人僅得請求減少價金。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=359"
+          },
+          {
+            "code": "CC366",
+            "citation": "民法第366條",
+            "text": "以特約免除或限制出賣人關於權利或物之瑕疵擔保義務者，如出賣人故意不告知其瑕疵，其特約為無效。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=366"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"green\",\n  \"issue_type\": \"vehicle_condition_disclosure\",\n  \"legal_refs\": [\"CC359\", \"CC366\"],\n  \"plain_explanation\": \"賣方承諾隱藏性瑕疵仍負擔保責任，符合法律規定，買方權益有保障。\",\n  \"suggested_action\": \"\",\n  \"needs_human_review\": false\n}"
+    },
+    {
+      "id": "H14",
+      "edge_case": true,
+      "expected": "green",
+      "acceptable": [
+        "green",
+        "yellow"
+      ],
+      "slm_level": "green",
+      "final_level": "green",
+      "slm_ok": true,
+      "final_ok": true,
+      "issue_ok": false,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 5151,
+      "final": {
+        "risk_level": "green",
+        "issue_type": "vehicle_condition_disclosure",
+        "legal_refs": [
+          "CC354",
+          "CC366"
+        ],
+        "plain_explanation": "車況檢查表已列明具體瑕疵，雙方確認後免責，符合法律規定。若未列明瑕疵，則可能無效。",
+        "suggested_action": "確認車況檢查表內容是否完整，並要求賣方補充未列明的瑕疵事項。",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CC354",
+            "citation": "民法第354條",
+            "text": "物之出賣人對於買受人，應擔保其物依第三百七十三條之規定危險移轉於買受人時無滅失或減少其價值之瑕疵，亦無滅失或減少其通常效用或契約預定效用之瑕疵。但減少之程度，無關重要者，不得視為瑕疵。\n出賣人並應擔保其物於危險移轉時，具有其所保證之品質。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=354"
+          },
+          {
+            "code": "CC366",
+            "citation": "民法第366條",
+            "text": "以特約免除或限制出賣人關於權利或物之瑕疵擔保義務者，如出賣人故意不告知其瑕疵，其特約為無效。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=366"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"green\",\n  \"issue_type\": \"vehicle_condition_disclosure\",\n  \"legal_refs\": [\"CC354\", \"CC366\"],\n  \"plain_explanation\": \"車況檢查表已列明具體瑕疵，雙方確認後免責，符合法律規定。若未列明瑕疵，則可能無效。\",\n  \"suggested_action\": \"確認車況檢查表內容是否完整，並要求賣方補充未列明的瑕疵事項。\",\n  \"needs_human_review\": false\n}"
+    },
+    {
+      "id": "H15",
+      "edge_case": false,
+      "expected": "yellow",
+      "acceptable": [
+        "yellow",
+        "red"
+      ],
+      "slm_level": "green",
+      "final_level": "green",
+      "slm_ok": false,
+      "final_ok": false,
+      "issue_ok": true,
+      "json_valid": true,
+      "schema_errors": [],
+      "attempts": 1,
+      "latency_ms": 2862,
+      "final": {
+        "risk_level": "green",
+        "issue_type": "other",
+        "legal_refs": [
+          "CC249"
+        ],
+        "plain_explanation": "新車交車時間依原廠安排，賣方不承擔遲延責任是合理約定，符合商業慣例。",
+        "suggested_action": "",
+        "needs_human_review": false,
+        "rule_reasons": [],
+        "legal_articles": [
+          {
+            "code": "CC249",
+            "citation": "民法第249條",
+            "text": "定金，除當事人另有訂定外，適用左列之規定：\n一、契約履行時，定金應返還或作為給付之一部。\n二、契約因可歸責於付定金當事人之事由，致不能履行時，定金不得請求返還。\n三、契約因可歸責於受定金當事人之事由，致不能履行時，該當事人應加倍返還其所受之定金。\n四、契約因不可歸責於雙方當事人之事由，致不能履行時，定金應返還之。",
+            "url": "https://law.moj.gov.tw/LawClass/LawSingle.aspx?pcode=B0000001&flno=249"
+          }
+        ]
+      },
+      "raw": "{\n  \"risk_level\": \"green\",\n  \"issue_type\": \"other\",\n  \"legal_refs\": [\"CC249\"],\n  \"plain_explanation\": \"新車交車時間依原廠安排，賣方不承擔遲延責任是合理約定，符合商業慣例。\",\n  \"suggested_action\": \"\",\n  \"needs_human_review\": false\n}"
+    }
+  ],
+  "task_b": [
+    {
+      "id": "HB01",
+      "edge_case": false,
+      "json_valid": true,
+      "field_ok": {
+        "vehicle_price": true,
+        "down_payment": true,
+        "installments": true,
+        "monthly_payment": true,
+        "fees_total": true,
+        "stated_rate_type": true,
+        "promises_count": true,
+        "promises_in_writing": true
+      },
+      "field_acc": 1.0,
+      "got": {
+        "vehicle_price": 520000,
+        "down_payment": 120000,
+        "installments": 42,
+        "monthly_payment": 10600,
+        "fees_total": 8000,
+        "stated_rate_type": "unknown",
+        "promises_count": 1,
+        "promises_in_writing": 0
+      },
+      "slm_field_acc": 1.0,
+      "fixes": [],
+      "engine": {
+        "fees_total": 8000,
+        "alerts": [
+          "未記載利率：依消保法第21條得主張以週年利率5%計算"
+        ],
+        "loan_amount": 400000,
+        "total_repay": 445200,
+        "total_cost": 53200,
+        "apr_excl_fees": 0.06096055376708495,
+        "apr_incl_fees": 0.07274631431821979,
+        "supplement_clauses": [
+          "補充約定1：賣方同意於交車時無償提供「加裝倒車雷達」，如未依約提供，買方得請求折抵價金新臺幣＿＿＿元。"
+        ]
+      },
+      "attempts": 1,
+      "latency_ms": 5124,
+      "raw": "{\n  \"vehicle_price\": 520000,\n  \"down_payment\": 120000,\n  \"installments\": 42,\n  \"monthly_payment\": 10600,\n  \"fees\": [\n    {\n      \"name\": \"貸款手續費\",\n      \"amount\": 8000\n    }\n  ],\n  \"stated_rate\": {\n    \"type\": \"unknown\",\n    \"value\": null\n  },\n  \"promises\": [\n    {\n      \"item\": \"加裝倒車雷達\",\n      \"in_writing\": false\n    }\n  ]\n}"
+    },
+    {
+      "id": "HB02",
+      "edge_case": false,
+      "json_valid": true,
+      "field_ok": {
+        "vehicle_price": true,
+        "down_payment": true,
+        "installments": true,
+        "monthly_payment": true,
+        "fees_total": true,
+        "stated_rate_type": true,
+        "promises_count": true,
+        "promises_in_writing": true
+      },
+      "field_acc": 1.0,
+      "got": {
+        "vehicle_price": 899000,
+        "down_payment": 299000,
+        "installments": 24,
+        "monthly_payment": 26180,
+        "fees_total": 3000,
+        "stated_rate_type": "apr",
+        "promises_count": 2,
+        "promises_in_writing": 2
+      },
+      "slm_field_acc": 0.75,
+      "fixes": [],
+      "engine": {
+        "fees_total": 3000,
+        "alerts": [
+          "標示年利率2.5%與實質年利率約4.96%差距過大"
+        ],
+        "loan_amount": 600000,
+        "total_repay": 628320,
+        "total_cost": 31320,
+        "apr_excl_fees": 0.04467568390240831,
+        "apr_incl_fees": 0.04958030451502362,
+        "supplement_clauses": []
+      },
+      "attempts": 1,
+      "latency_ms": 6736,
+      "raw": "{\n  \"vehicle_price\": 899000,\n  \"down_payment\": 299000,\n  \"installments\": 24,\n  \"monthly_payment\": 26180,\n  \"fees\": [\n    {\n      \"name\": \"設定費\",\n      \"amount\": 3000\n    }\n  ],\n  \"stated_rate\": {\n    \"type\": \"apr\",\n    \"value\": 2.5\n  },\n  \"promises\": [\n    {\n      \"item\": \"原廠腳踏墊、晴雨窗\",\n      \"in_writing\": true\n    }\n  ]\n}"
+    },
+    {
+      "id": "HB03",
+      "edge_case": true,
+      "json_valid": true,
+      "field_ok": {
+        "vehicle_price": true,
+        "down_payment": true,
+        "installments": true,
+        "monthly_payment": true,
+        "fees_total": true,
+        "stated_rate_type": false,
+        "promises_count": true,
+        "promises_in_writing": true
+      },
+      "field_acc": 0.875,
+      "got": {
+        "vehicle_price": 228000,
+        "down_payment": 0,
+        "installments": 36,
+        "monthly_payment": 7299,
+        "fees_total": 0,
+        "stated_rate_type": "zero",
+        "promises_count": 1,
+        "promises_in_writing": 0
+      },
+      "slm_field_acc": 0.875,
+      "fixes": [],
+      "engine": {
+        "fees_total": 0,
+        "alerts": [
+          "標示0利率，但計入費用後實質年利率約9.46%"
+        ],
+        "loan_amount": 228000,
+        "total_repay": 262764,
+        "total_cost": 34764,
+        "apr_excl_fees": 0.09457652598563722,
+        "apr_incl_fees": 0.09457652598563722,
+        "supplement_clauses": [
+          "補充約定1：賣方同意於交車時無償提供「一次保養」，如未依約提供，買方得請求折抵價金新臺幣＿＿＿元。"
+        ]
+      },
+      "attempts": 1,
+      "latency_ms": 3474,
+      "raw": "{\n  \"vehicle_price\": 228000,\n  \"down_payment\": 0,\n  \"installments\": 36,\n  \"monthly_payment\": 7299,\n  \"fees\": [],\n  \"stated_rate\": {\n    \"type\": \"zero\",\n    \"value\": null\n  },\n  \"promises\": [\n    {\n      \"item\": \"送一次保養\",\n      \"in_writing\": false\n    }\n  ]\n}"
+    },
+    {
+      "id": "HB04",
+      "edge_case": true,
+      "json_valid": true,
+      "field_ok": {
+        "vehicle_price": true,
+        "down_payment": true,
+        "installments": true,
+        "monthly_payment": true,
+        "fees_total": true,
+        "stated_rate_type": true,
+        "promises_count": false,
+        "promises_in_writing": true
+      },
+      "field_acc": 0.875,
+      "got": {
+        "vehicle_price": 1350000,
+        "down_payment": 405000,
+        "installments": 60,
+        "monthly_payment": 17900,
+        "fees_total": 15000,
+        "stated_rate_type": "zero",
+        "promises_count": 1,
+        "promises_in_writing": 0
+      },
+      "slm_field_acc": 0.75,
+      "fixes": [
+        "「0% APR promo」in_writing → False（依原文）"
+      ],
+      "engine": {
+        "fees_total": 15000,
+        "alerts": [
+          "標示0利率，但計入費用後實質年利率約5.82%"
+        ],
+        "loan_amount": 945000,
+        "total_repay": 1074000,
+        "total_cost": 144000,
+        "apr_excl_fees": 0.05153847197045619,
+        "apr_incl_fees": 0.058158971689909245,
+        "supplement_clauses": [
+          "補充約定1：賣方同意於交車時無償提供「0% APR promo」，如未依約提供，買方得請求折抵價金新臺幣＿＿＿元。"
+        ]
+      },
+      "attempts": 1,
+      "latency_ms": 5287,
+      "raw": "{\n  \"vehicle_price\": 1350000,\n  \"down_payment\": 405000,\n  \"installments\": 60,\n  \"monthly_payment\": 17900,\n  \"fees\": [\n    {\n      \"name\": \"手續費\",\n      \"amount\": 15000\n    }\n  ],\n  \"stated_rate\": {\n    \"type\": \"zero\",\n    \"value\": null\n  },\n  \"promises\": [\n    {\n      \"item\": \"0% APR promo\",\n      \"in_writing\": true\n    }\n  ]\n}"
+    }
+  ]
+}
