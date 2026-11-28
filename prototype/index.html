@@ -100,18 +100,20 @@ textarea:focus,input:focus{outline:2px solid var(--teal-l);border-color:var(--te
 .count b{font-size:30px;display:block;line-height:1.2}
 .count span{font-size:13px;color:var(--muted)}
 .clause{border-left:6px solid var(--line)}
-.clause.red{border-left-color:var(--red)} .clause.yellow{border-left-color:var(--yel)} .clause.green{border-left-color:var(--grn)}
+.clause.red{border-left-color:var(--red)} .clause.yellow{border-left-color:var(--yel)} .clause.green{border-left-color:var(--grn)} .clause.gray{border-left-color:#A8A29A}
 .chead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px}
 .badge i{width:9px;height:9px;border-radius:50%;display:inline-block}
 .badge.red{background:var(--red-l);color:var(--red)} .badge.red i{background:var(--red)}
 .badge.yellow{background:var(--yel-l);color:var(--yel-d)} .badge.yellow i{background:var(--yel)}
 .badge.green{background:var(--grn-l);color:var(--teal-d)} .badge.green i{background:var(--grn)}
+.badge.gray{background:#EEEBE6;color:#6B655E} .badge.gray i{background:#A8A29A}
+.gray .reason{background:#F3F1ED}
 .ctitle{font-weight:700;font-size:16px}
 .cpage{margin-left:auto;font-size:12px;color:var(--muted)}
 .orig{background:#F7F4EF;border-radius:10px;padding:10px 12px;font-family:"BiauKai","DFKai-SB","標楷體","Kaiti TC",serif;font-size:14px;margin-bottom:10px}
 .orig small{display:block;font-family:sans-serif;font-size:11.5px;color:var(--muted);margin-bottom:2px}
-.reason{border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14.5px}
+.reason{border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14.5px;white-space:pre-line}
 .reason b{display:block;font-size:12.5px;margin-bottom:2px}
 .red .reason{background:var(--red-l)} .red .reason b{color:var(--red)}
 .yellow .reason{background:var(--yel-l)} .yellow .reason b{color:var(--yel-d)}
@@ -195,13 +197,13 @@ footer b{color:var(--ink)}
       <div class="drop" id="drop">
         <div style="font-size:34px">📄</div>
         <b>拖曳契約照片到這裡，或</b>
-        <div style="margin-top:8px"><label class="btn btn-g" style="display:inline-block">選擇照片<input id="file" type="file" accept="image/png,image/jpeg" multiple hidden></label></div>
+        <div style="margin-top:8px"><label class="btn btn-g" style="display:inline-block">選擇照片<input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label></div>
         <p class="note" style="margin:10px 0 0">支援 JPG／PNG，最多 5 張（多頁契約請依頁碼順序上傳）。照片只會在這台電腦上處理，不會上傳到網路。</p>
       </div>
       <div class="thumbs" id="thumbs"></div>
       <div class="row" id="sampleShots" style="margin-top:12px;justify-content:flex-start">
         <span class="note">沒有契約照片？</span>
-        <button class="btn btn-g" data-shots="used">帶入中古車範例照片（2 頁）</button>
+        <button class="btn btn-g" data-shots="used">帶入中古車範例照片</button>
         <button class="btn btn-g" data-shots="new">帶入新車訂購單範例照片</button>
       </div>
       <div id="engineSel" class="hide" style="margin-top:14px">
@@ -265,6 +267,7 @@ footer b{color:var(--ink)}
     <button data-f="red">🔴 紅燈必改</button>
     <button data-f="yellow">🟡 黃燈注意</button>
     <button data-f="green">🟢 綠燈合規</button>
+    <button data-f="gray">⚪ 不適用</button>
   </div>
   <div id="clauses"></div>
 
@@ -319,6 +322,12 @@ const LAW = {
   CC349:"民法第349條｜權利瑕疵擔保", CC355:"民法第355條｜買受人明知瑕疵", CC356:"民法第356條｜檢查通知義務",
   CC360:"民法第360條｜欠缺保證品質之賠償", CC364:"民法第364條｜另行交付無瑕疵之物", CC367:"民法第367條｜支付價金義務",
   CC373:"民法第373條｜危險負擔", CPA15:"消保法第15條｜個別磋商優先",
+  CC92:"民法第92條｜詐欺得撤銷", CC99:"民法第99條｜附條件契約", CC167:"民法第167條｜授與代理權",
+  CC245_1:"民法第245條之1｜締約上過失", CC247_1:"民法第247條之1｜定型化條款顯失公平", CC250:"民法第250條｜違約金",
+  CC259:"民法第259條｜解約回復原狀", CC365:"民法第365條｜瑕疵主張期間", CC389:"民法第389條｜分期遲延一次請求",
+  CC390:"民法第390條｜分期解約扣留價金", CC745:"民法第745條｜先訴抗辯權（保證人）",
+  CC184:"民法第184條｜侵權行為", CC345:"民法第345條｜買賣之定義", CPA17:"消保法第17條｜應記載及不得記載事項",
+  CPA13:"消保法第13條｜應給契約書", CPA22:"消保法第22條｜廣告真實", CPA25:"消保法第25條｜書面保證書",
   USED_STD:"中古汽車買賣定型化契約應記載及不得記載事項", NEW_STD:"汽車買賣定型化契約應記載及不得記載事項"
 };
 /* 條文原文來自 law_texts.js（tools/fetch_laws.py 從全國法規資料庫產生）；點開法條標籤可看原文與來源 */
@@ -329,7 +338,7 @@ function lawChip(k, c){
   if(!a) return why ? `<details class="lawtxt"><summary>📖 ${esc(LAW[k]||k)}</summary><div>${whyHtml}</div></details>` : `<span>📖 ${esc(LAW[k]||k)}</span>`;
   return `<details class="lawtxt"><summary>📖 ${esc(LAW[k]||a.citation)}</summary><div>${whyHtml}${esc(a.text).replace(/\n/g,"<br>")}<br><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">全國法規資料庫原文 ↗</a></div></details>`;
 }
-const LV = {red:"紅燈必改", yellow:"黃燈注意", green:"綠燈合規"};
+const LV = {red:"紅燈必改", yellow:"黃燈注意", green:"綠燈合規", gray:"灰燈不適用"};
 
 /* ─────────────── 範例契約（團隊自擬模擬文件）＋模擬 VLM 輸出 ─────────────── */
 const SAMPLES = {
@@ -602,26 +611,40 @@ $$("#oralChips .chip").forEach(c=>c.onclick=()=>{
   const v=$("#oral").value.trim(); if(v.includes(c.textContent)) return;
   $("#oral").value=v?v+"、"+c.textContent:c.textContent;
 });
+// 一次只分析一份契約、一張照片：再選一張會取代前一張
 async function addFiles(list){
-  for(const f of [...list]){
-    if(!/image\/(png|jpeg)/.test(f.type)){toast("只支援 JPG／PNG："+f.name);continue}
-    if(state.files.length>=5){toast("最多 5 張");break}
-    try{state.files.push({name:f.name,url:await shrink(await readAsURL(f))})}catch(e){toast(e.message)}
-    renderThumbs();
-  }
+  const files=[...list];
+  if(!files.length) return;
+  if(files.length>1) toast("一次只能上傳一張照片，已使用第一張："+files[0].name);
+  const f=files[0];
+  if(!/image\/(png|jpeg|webp)/.test(f.type)){toast("只支援 JPG／PNG／WEBP："+f.name);return}
+  try{state.files=[{name:f.name,url:await shrink(await readAsURL(f))}]}catch(e){toast(e.message)}
+  renderThumbs();
+}
+// 多頁範例：左右並排合成一張（中間留白當裝訂縫，伺服器會自動切回兩頁）
+async function mergePages(urls){
+  const imgs=await Promise.all(urls.map(u=>new Promise((ok,bad)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=bad;im.src=u})));
+  const h=Math.min(...imgs.map(i=>i.naturalHeight)), gap=Math.round(h*0.03);
+  const ws=imgs.map(i=>Math.round(i.naturalWidth*h/i.naturalHeight));
+  const cv=document.createElement("canvas"); cv.width=ws.reduce((a,b)=>a+b,0)+gap*(imgs.length-1); cv.height=h;
+  const g=cv.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,cv.width,cv.height);
+  let x=0; imgs.forEach((im,i)=>{g.drawImage(im,x,0,ws[i],h); x+=ws[i]+gap});
+  return shrink(cv.toDataURL("image/jpeg",0.92));
 }
 const SHOTS={used:["中古車契約_第1頁.jpg","中古車契約_第2頁.jpg"],new:["新車訂購單_第1頁.jpg"]};
 async function loadShots(t){
   state.files=[];
   if(state.type!==t) document.querySelector("#typeSeg [data-type="+t+"]").click();
+  const urls=[];
   for(const name of SHOTS[t]){
     const blob=await (await fetch("samples/"+encodeURIComponent(name))).blob();
-    state.files.push({name,url:await readAsURL(blob)});
+    urls.push(await readAsURL(blob));
   }
-  renderThumbs(); toast("已帶入 "+SHOTS[t].length+" 張範例照片");
+  state.files=[{name:SHOTS[t].length>1?"範例契約（"+SHOTS[t].length+"頁合成一張）":SHOTS[t][0],url:urls.length>1?await mergePages(urls):urls[0]}];
+  renderThumbs(); toast("已帶入範例照片");
 }
 function renderThumbs(){
-  $("#thumbs").innerHTML=state.files.map((f,i)=>`<div class="thumb"><img src="${f.url}" alt="${esc(f.name)}"><span>第 ${i+1} 頁</span><button data-i="${i}" aria-label="移除">✕</button></div>`).join("");
+  $("#thumbs").innerHTML=state.files.map((f,i)=>`<div class="thumb"><img src="${f.url}" alt="${esc(f.name)}"><span>契約照片</span><button data-i="${i}" aria-label="移除">✕</button></div>`).join("");
   $$("#thumbs button").forEach(b=>b.onclick=()=>{state.files.splice(+b.dataset.i,1);renderThumbs()});
   updateStart();
 }
@@ -655,9 +678,17 @@ $("#startBtn").onclick=()=>{
     job=fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})
       .then(async r=>{const j=await r.json();if(!r.ok)throw new Error(j.error||("HTTP "+r.status));return j.job})
       .then(async id=>{
+        let fails=0;
         for(;;){
           await new Promise(ok=>setTimeout(ok,1000));
-          const r=await fetch("/api/job/"+id); const j=await r.json();
+          let r,j;
+          try{  // 每次查詢最多等 10 秒；連續 5 次失敗＝本機伺服器已停止，不要讓畫面一直空等
+            const ctl=new AbortController(); const tm=setTimeout(()=>ctl.abort(),10000);
+            r=await fetch("/api/job/"+id,{signal:ctl.signal}); clearTimeout(tm); j=await r.json(); fails=0;
+          }catch(e){
+            if(++fails>=5) throw new Error("本機伺服器沒有回應（可能已關閉）。請重新啟動 server.py 後再分析一次；已分析過的條款會直接沿用結果。");
+            continue;
+          }
           if(!r.ok) throw new Error(j.error||("HTTP "+r.status));
           state.progress=j;
           if(j.status==="done") return j.result;
@@ -702,12 +733,12 @@ function runProc(job){
   const gate=()=>res?STEPS.length:(state.progress&&state.progress.stage==="ocr"?1:STEPS.length-1);
   const live=()=>{
     const pg=state.progress;
-    if(!pg||res||!pg.partial){return}
+    if(!pg||res||(!pg.partial&&pg.stage!=="classify")){return}
     $("#liveBox").classList.remove("hide");
     $("#liveMeta").textContent=(pg.stage==="ocr"
-      ?"🎯 AI 正在閱讀第 "+pg.page+"／"+pg.pages+" 頁（已讀 "+pg.partial.length+" 字）"
-      :"✅ 文字辨識完成，正在逐條分析風險")+"・已經過 "+Math.round(pg.elapsed||0)+" 秒";
-    const box=$("#liveText");box.textContent=pg.partial;box.scrollTop=box.scrollHeight;
+      ?"🎯 AI 正在閱讀第 "+pg.page+"／"+pg.pages+" 頁（已讀 "+(pg.partial||"").length+" 字）"
+      :"✅ 文字辨識完成，正在逐條分析風險"+(pg.total?"：已完成 "+(pg.done||0)+"／"+pg.total+" 條":""))+"・已經過 "+Math.round(pg.elapsed||0)+" 秒";
+    const box=$("#liveText");if(pg.partial){box.textContent=pg.partial;box.scrollTop=box.scrollHeight}
   };
   const tick=()=>{
     if(err){$("#scanner").classList.remove("scanning");show("home");alert("分析失敗："+err.message);return}
@@ -728,11 +759,12 @@ function runProc(job){
 function renderResult(){
   $("#scanner").classList.remove("scanning");
   const r=state.result, cs=r.clauses;
-  const n={red:0,yellow:0,green:0};cs.forEach(c=>n[c.risk_level]++);
+  const n={red:0,yellow:0,green:0,gray:0};cs.forEach(c=>n[c.risk_level]=(n[c.risk_level]||0)+1);
   const low=cs.filter(c=>c.confidence<.7).length;
   $("#resTitle").textContent=r.title+" 健檢報告";
   $("#resSub").textContent=(r.vehicle?r.vehicle+"・":"")+`共 ${cs.length} 項檢查・已遮罩 ${r.masked} 處個資`;
-  $("#demoNote").textContent=r.demo; $("#demoNote").classList.toggle("hide",!r.demo);
+  const note=r.demo||(r.timing&&r.timing.degraded?"⚠ AI 模型這次回應太慢，部分條款改用快速模式（只依規則檢查），這些條款會標示「請人工確認」。電腦較忙時可稍後再分析一次（已分析過的條款會直接沿用結果）。":"");
+  $("#demoNote").textContent=note; $("#demoNote").classList.toggle("hide",!note);
   const t=r.template;
   $("#tmplNote").classList.toggle("hide",!t);
   if(t){
@@ -748,9 +780,11 @@ function renderResult(){
   $("#summary").innerHTML=`<div class="grade" style="background:${g.c}"><b>${g.t}</b><span>${g.s}${low?`<br>⚠ ${low} 項辨識信心較低，請對照原文確認。`:""}</span></div>
    <div class="count"><b style="color:var(--red)">${n.red}</b><span>🔴 紅燈必改</span></div>
    <div class="count"><b style="color:var(--yel-d)">${n.yellow}</b><span>🟡 黃燈注意</span></div>
-   <div class="count"><b style="color:var(--teal)">${n.green}</b><span>🟢 綠燈合規</span></div>`;
+   <div class="count"><b style="color:var(--teal)">${n.green}</b><span>🟢 綠燈合規</span></div>${n.gray?`
+   <div class="count"><b style="color:#6B655E">${n.gray}</b><span>⚪ 不適用</span></div>`:""}`;
   $$("#filterTabs button").forEach(b=>{const f=b.dataset.f;b.classList.toggle("on",f===state.filter);
-    b.textContent={all:`全部 ${cs.length}`,red:`🔴 紅燈必改 ${n.red}`,yellow:`🟡 黃燈注意 ${n.yellow}`,green:`🟢 綠燈合規 ${n.green}`}[f]});
+    b.classList.toggle("hide",f==="gray"&&!n.gray);
+    b.textContent={all:`全部 ${cs.length}`,red:`🔴 紅燈必改 ${n.red}`,yellow:`🟡 黃燈注意 ${n.yellow}`,green:`🟢 綠燈合規 ${n.green}`,gray:`⚪ 不適用 ${n.gray}`}[f]});
   renderClauses();
   const f=r.fin||{};
   $("#aPrice").value=f.price??"";$("#aDown").value=f.down??"";$("#aN").value=f.n??"";$("#aPmt").value=f.pmt??"";$("#aFee").value=f.fee??"";
@@ -762,24 +796,28 @@ function renderResult(){
 }
 const tOrder=c=>({modified:0,added:1,missing:2}[c.template_status]??3);  // 同燈號內：被改的條文排最前面
 function renderClauses(){
-  const order={red:0,yellow:1,green:2};
+  const order={red:0,yellow:1,green:2,gray:3};
   const list=state.result.clauses.filter(c=>state.filter==="all"||c.risk_level===state.filter)
-    .sort((a,b)=>order[a.risk_level]-order[b.risk_level]||tOrder(a)-tOrder(b)||(a.page||99)-(b.page||99));
+    .sort((a,b)=>(!!b.pin-!!a.pin)||((a.seq??999)-(b.seq??999))||order[a.risk_level]-order[b.risk_level]||tOrder(a)-tOrder(b)||(a.page||99)-(b.page||99));
   $("#clauses").innerHTML=list.length?list.map((c,i)=>`
    <div class="card clause ${c.risk_level}">
      <div class="chead"><span class="badge ${c.risk_level}"><i></i>${LV[c.risk_level]}</span><span class="ctitle">${esc(c.title)}</span>
        <span class="cpage">${c.source?({rules:"⚙️ 規則引擎覆核・",template:"📄 範本比對・"}[c.source]||"🤖 小模型判斷・"):""}${c.page>0?`第 ${c.page} 頁・${esc(c.clause_id)}`:c.page<0?"範本條款":"口頭承諾"}</span></div>
-     <div class="orig"><small>${c.template_status==="missing"?"經濟部範本原文（這份契約中找不到）":"契約原文"}</small>${esc(c.original_text)}</div>
+     <div class="orig" style="white-space:pre-line"><small>${c.template_status==="missing"?"經濟部範本原文（這份契約中找不到）":"原文"}</small>${esc(c.original_text)}</div>
      ${c.template_text?`<div class="orig" style="background:var(--grn-l)"><small>經濟部範本原文（對照用）</small>${esc(c.template_text)}</div>`:""}
-     <div class="reason"><b>💡 為什麼亮${LV[c.risk_level].slice(0,2)}？</b>${esc(c.reason)}</div>
-     ${c.legal_basis.length?`<div class="law">${c.legal_basis.map(k=>lawChip(k,c)).join("")}</div>`:""}
+     <div class="reason"><b>💡 問題：</b>${esc(c.reason)}</div>
+     ${(c.images||[]).map(im=>`<figure style="margin:0 0 10px"><figcaption style="font-size:12px;color:var(--muted);margin-bottom:4px">📷 ${esc(im.label)}</figcaption><img src="${esc(im.src)}" alt="${esc(im.label)}" style="max-width:100%;border:1px solid var(--line);border-radius:8px"></figure>`).join("")}
+     ${c.legal_basis.length?`<div style="font-size:12.5px;font-weight:600;color:var(--muted);margin:2px 0 6px">⚖️ 本條會用到的法條（點擊看完整條文）</div><div class="law">${c.legal_basis.map(k=>lawChip(k,c)).join("")}</div>`:""}
      ${c.confidence<.7?`<div class="conf">⚠ 辨識信心 ${Math.round(c.confidence*100)}%：照片可能模糊或勾選框不清楚，請對照紙本原文確認。</div>`:""}
-     ${c.negotiation_script?`<p class="script">🗣️ ${esc(c.negotiation_script)}</p>`:""}
+     ${c.negotiation_script?`<p class="script">🗣️ 建議：${esc(c.negotiation_script)}</p>`:""}
+     ${c.supplement_clause&&!c.supplement_clause.startsWith("見下方")?`<p class="script" style="opacity:.9">📝 補充條款：${esc(c.supplement_clause)}</p>`:""}
      <div class="acts">
        ${c.negotiation_script?`<button data-copy="s" data-i="${i}">📋 複製協商話術</button>`:""}
        ${c.supplement_clause&&!c.supplement_clause.startsWith("見下方")?`<button data-copy="c" data-i="${i}">📝 複製補充約定條款</button>`:""}
      </div>
    </div>`).join(""):`<div class="card note">這個分類沒有條款。</div>`;
+  const sl=state.result.summary_line;
+  if(sl&&state.filter==="all") $("#clauses").insertAdjacentHTML("beforeend",`<div class="card note" style="white-space:pre-line">${esc(sl)}</div>`);
   $$("#clauses [data-copy]").forEach(b=>b.onclick=()=>{const c=list[+b.dataset.i];copy(b.dataset.copy==="s"?c.negotiation_script:c.supplement_clause,b)});
 }
 $$("#filterTabs button").forEach(b=>b.onclick=()=>{state.filter=b.dataset.f;$$("#filterTabs button").forEach(x=>x.classList.toggle("on",x===b));renderClauses()});
@@ -803,11 +841,11 @@ $("#againBtn").onclick=()=>{show("home")};
 $("#copyReport").onclick=e=>{
   const r=state.result;
   const txt=[`【契車通健檢報告】${r.title}${r.vehicle?"｜"+r.vehicle:""}`,""]
-    .concat(r.clauses.map(c=>`[${LV[c.risk_level]}] ${c.title}\n原文：${c.original_text}\n原因：${c.reason}`+
-      (c.legal_basis.length?`\n法源：${c.legal_basis.map(k=>LAW[k]||k).join("、")}`:"")+
-      (c.negotiation_script?`\n建議說法：${c.negotiation_script}`:"")+
+    .concat(r.clauses.map(c=>`[${LV[c.risk_level]}] ${c.title.split("｜")[0]}\n原文：${c.original_text}\n問題：${c.reason}`+
+      (c.negotiation_script?`\n建議：${c.negotiation_script}`:"")+
       (c.supplement_clause&&!c.supplement_clause.startsWith("見下方")?`\n補充條款：${c.supplement_clause}`:"")))
-    .concat(["","※ 本報告為法律資訊與風險提示，不構成個案正式法律意見。"]).join("\n\n");
+    .concat(r.summary_line?[r.summary_line]:[])
+    .concat(["※ 本報告為法律資訊與風險提示，不構成個案正式法律意見。如有重大爭議，請洽詢律師、地方政府消費者服務中心或 1950 消費者服務專線。"]).join("\n\n");
   copy(txt,e.currentTarget);
 };
 

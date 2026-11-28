@@ -22,3 +22,4 @@ train/gguf/
 train/llama.cpp/
 train/*.log
 train_data_gen.log
+train_data_gen2.log

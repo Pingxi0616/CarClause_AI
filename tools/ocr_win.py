@@ -24,11 +24,44 @@ CONF = 0.9
 ASCII_WORD = re.compile(r"[A-Za-z0-9]")
 
 
+def find_gutter(img):
+    """兩頁並排的文件，中間會有一條很少文字經過的裝訂縫；手機橫拍的單頁照片，文字會一路橫跨中線。
+    做法：比較「中間 44%～56% 文字最少的那一欄」和「兩側正文欄」的黑白轉換次數；相對比例 ≤ 0.3 就是裝訂縫。
+    用相對比例而不是固定門檻：照片的裝訂縫常有表格框線、陰影穿過，不會是完全空白。
+    實測比例：經濟部範本兩頁照片 0.17、兩頁掃描檔 0.00；手寫單頁照片 0.42、直式單頁 0.67。
+    回傳裝訂縫的 x 座標（原圖），不是兩頁則回傳 None。"""
+    g = img.convert("L")
+    small = g.resize((max(1, g.width // 2), max(1, g.height // 2)))
+    w, h = small.size
+    px = small.load()
+    samples = [px[x, y] for x in range(0, w, 3) for y in range(0, h, 3)]
+    thr = sum(samples) / max(1, len(samples)) * 0.75
+
+    def trans(x):
+        dark = [px[x, y] < thr for y in range(h)]
+        return sum(1 for a, b in zip(dark, dark[1:]) if a and not b)
+
+    mid = {x: trans(x) for x in range(int(w * 0.44), int(w * 0.56) + 1)}
+    side = sorted(trans(x) for x in list(range(int(w * 0.2), int(w * 0.4), 2)) + list(range(int(w * 0.6), int(w * 0.8), 2)))
+    if not mid or not side:
+        return None
+    x0 = min(mid, key=mid.get)
+    return x0 * 2 if mid[x0] / max(1, side[len(side) // 2]) <= 0.3 else None
+
+
+def has_gutter(img):
+    return find_gutter(img) is not None
+
+
 def split_spread(img):
     w, h = img.size
     if w / h <= 1.25:
         return [img]
-    return [img.crop((0, 0, w // 2, h)), img.crop((w // 2, 0, w, h))]
+    x = find_gutter(img)
+    if x is None:
+        return [img]
+    m = max(4, int(w * 0.012))  # 各多留約 1% 寬度：貼近裝訂縫的字不會被切掉一半
+    return [img.crop((0, 0, min(w, x + m), h)), img.crop((max(0, x - m), 0, w, h))]
 
 
 def preprocess(img, long_target=2600, max_up=3.0):

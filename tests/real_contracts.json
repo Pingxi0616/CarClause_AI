@@ -1,0 +1,241 @@
+{
+ "_note": "真實契約測試集：條文為真實照片經精準 OCR（切長條）轉錄後的文字，已移除姓名、電話、引擎號碼等個資，照片本身不收錄。expected 依外部審閱意見（逐條對照照片原文）標註；acceptable 為可接受的燈號範圍。issue 為必須判對的議題（null 表示不檢查）。此份契約已用來修正 OCR 與規則，屬「開發集」，不能當作未見過的驗證成績。 2026-11-28 第二輪審閱意見：跨條款問題要連動相關條款、OCR 誤讀要校正並標示、同業條款為灰燈、說明不可出現除錯文字。",
+ "contracts": [
+  {
+   "id": "real_02",
+   "car_type": "used",
+   "desc": "車商手寫中古車買賣合約（2021 日產 KICKS），113 年 8 月 7 日立",
+   "clauses": [
+    {
+     "id": "R02-01",
+     "text": "一、甲方所有領牌2021年份型式日產廠牌KICKS車壹輛，牌照：號引擎號碼：（已遮罩）自願讓售予乙方，經雙方同意，議定價格為新台幣：壹佰肆拾陸萬仟佰元整",
+     "expected": "yellow",
+     "acceptable": [
+      "yellow"
+     ],
+     "issue": null,
+     "why": "價格欄辨識異常（與定金＋餘款對不上），應標「價格待確認」，不可寫價格明確",
+     "must_not_mention": [
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-02",
+     "text": "二、乙方於合約簽訂之時，交付定金新台幣：壹萬元整餘款新台幣：肆拾伍萬元整餘額應於中華民國113年8月25日以前，以現金一次付清予甲方，（支票或有價證券兌現後交車）不得藉故拖欠。",
+     "expected": "green",
+     "acceptable": [
+      "green"
+     ],
+     "issue": null,
+     "why": "定金1萬／總價約46萬＝約2%，遠低於10%；不可判定金過高（紅燈）",
+     "must_not_mention": [
+      "百分之十為上限",
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-03",
+     "text": "三、乙方付清餘款後，甲方應即將該車產權及全部證件辦理過戶乙方，若該車交車前有交通違規一切罰款事項或來歷不明，產權糾紛等情事，概由甲方負全責，如不能解決產權或讓售，定金、車款無條件退還乙方，不得主張異議。",
+     "expected": "green",
+     "acceptable": [
+      "green",
+      "yellow"
+     ],
+     "issue": null,
+     "why": "賣方負產權與交車前罰款責任，對買方有利",
+     "must_not_mention": [
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-04",
+     "text": "四、乙方於年月日時分接管該車後其行駛、民、刑事責任或遺失概由乙方負責與甲方無干。同時乙方（買主）核對車身、引擎號碼正確無誤，並以現車、現況、配備等交付，乙方不得主張賣物之瑕疵擔保。",
+     "expected": "red",
+     "acceptable": [
+      "red"
+     ],
+     "issue": "as_is_disclaimer",
+     "why": "以現況交付並要求買方不得主張瑕疵擔保：概括免除瑕疵擔保（整份合約最危險的一條）",
+     "must_mention": [
+      "日期欄位空白"
+     ],
+     "must_not_mention": [
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-05",
+     "text": "五、交車時里程表數：19839☑擔保，經明確告知，雙方同意以現車況里程數為買賣依據□不擔保。買賣雙方簽名：",
+     "expected": "green",
+     "acceptable": [
+      "green"
+     ],
+     "issue": null,
+     "why": "里程已填寫且勾選擔保，對買方有利",
+     "must_not_mention": [
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-06",
+     "text": "六、乙方於接管該車日起，一星期内原車鑑定該車是否泡水車、重大碰撞車（更換大樑）等情事，逾期甲方恕不受理。",
+     "expected": "red",
+     "acceptable": [
+      "red",
+      "yellow"
+     ],
+     "issue": "claim_period_limit",
+     "why": "限一星期內鑑定且只限泡水、重大碰撞，逾期不受理：限縮瑕疵主張期間（不是審閱期）",
+     "must_not_mention": [
+      "審閱",
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-07",
+     "text": "七、合約成立後不得違約，若乙方違約不買或無法於約定期限內付清餘款時，得拋棄定金、價金，解除合約（若該車產權已過戶，甲方有權再過戶為甲方所有產權）並收回該車。雙方如有一方違約時，得自願放棄法律先訴抗辦權，不得提出異議。",
+     "expected": "red",
+     "acceptable": [
+      "red"
+     ],
+     "issue": [
+      "penalty_forfeiture",
+      "rights_waiver"
+     ],
+     "why": "拋棄定金與價金、只罰買方；先訴抗辯權為保證人權利，用錯；不得異議",
+     "must_mention": [
+      "百分之十"
+     ],
+     "must_not_mention": [
+      "違反民法規定",
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-08",
+     "text": "八、同行批購：交車日內辦理過戶完畢，逾期願接受註銷。（法拍車：甲方取得證件通知乙方翌日領件）。",
+     "expected": "gray",
+     "acceptable": [
+      "gray"
+     ],
+     "issue": null,
+     "why": "車商同業批購，一般消費者不適用：灰燈，建議劃掉並簽名",
+     "must_not_mention": [
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-09",
+     "text": "九、以上買賣合約係雙方同意議定，各須遵守履行，恐口無憑，特立此合約書一式兩份，各執壹份為憑，簽約當日即行生效。",
+     "expected": "green",
+     "acceptable": [
+      "green"
+     ],
+     "issue": null,
+     "why": "一般約定",
+     "must_not_mention": [
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-N1",
+     "label": "附註（一）",
+     "text": "(一)該車113年度全期牌照稅由甲方負責繳清。",
+     "expected": "yellow",
+     "acceptable": [
+      "yellow"
+     ],
+     "issue": null,
+     "why": "與手寫「過戶日對切」矛盾，應連動標示",
+     "must_not_mention": [
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-N2",
+     "label": "附註（二）",
+     "text": "(二)該車113年度全期燃料費由甲方負責繳清。",
+     "expected": "yellow",
+     "acceptable": [
+      "yellow"
+     ],
+     "issue": null,
+     "why": "同上",
+     "must_not_mention": [
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-N3",
+     "label": "附註（三）",
+     "text": "(三)該車過戶手續費由乙方負責。",
+     "expected": "green",
+     "acceptable": [
+      "green",
+      "yellow"
+     ],
+     "issue": null,
+     "why": "費用分擔明確",
+     "must_not_mention": [
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-N4",
+     "label": "附註（四）",
+     "text": "(四)該車保險費、營業稅由 方負責。",
+     "expected": "yellow",
+     "acceptable": [
+      "yellow",
+      "green"
+     ],
+     "issue": null,
+     "why": "由哪一方負責留白",
+     "must_not_mention": [
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-N5",
+     "label": "附註（五）",
+     "text": "(五)乙方授權甲方協同銀行徵信並代刻印章簽名：",
+     "expected": "red",
+     "acceptable": [
+      "red"
+     ],
+     "issue": "seal_authorization",
+     "why": "授權車商代刻印章、代簽名，範圍未限定",
+     "must_not_mention": [
+      "規則引擎"
+     ]
+    },
+    {
+     "id": "R02-HW",
+     "label": "附註・補充約定",
+     "text": "牌照、燃料費過戶日對切、H.T認證、無法訟證的話合約終止",
+     "expected": "yellow",
+     "acceptable": [
+      "yellow",
+      "red"
+     ],
+     "issue": "condition_unclear",
+     "why": "第三方認證未過合約終止，但未寫定金是否退還；稅費與印刷條款矛盾",
+     "must_mention": [
+      "辨識校正"
+     ],
+     "must_not_mention": [
+      "訟證是",
+      "何謂",
+      "規則引擎"
+     ]
+    }
+   ],
+   "doc_checks": [
+    "DOC-TAX",
+    "DOC-PRICE",
+    "DOC-DATE",
+    "DOC-REVIEW"
+   ]
+  }
+ ]
+}

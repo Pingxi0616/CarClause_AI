@@ -37,6 +37,11 @@ ISSUE_ZH = {
     "mileage_tamper": "里程數真實性", "review_period_waiver": "契約審閱期", "deposit_excess": "定金／訂金",
     "financing_disclosure": "分期付款與利率揭露", "oral_promise": "口頭承諾、贈品與書面約定",
     "lemon_law": "新車重大瑕疵換車或解約", "jurisdiction": "管轄法院", "delivery_delay": "交車日期與遲延責任",
+    "claim_period_limit": "交車後限期鑑定或檢查瑕疵（例如幾天內鑑定泡水、事故，逾期不受理）",
+    "penalty_forfeiture": "違約時沒收定金、已付價金或違約金的約定",
+    "rights_waiver": "要求放棄抗辯權、不得異議、放棄法律權利等約定",
+    "seal_authorization": "授權賣方代刻印章、代為簽名或代辦貸款用印",
+    "condition_unclear": "附條件的約定（例如認證、貸款、鑑定未通過時合約終止）及其後果",
     "other": "其他一般條款（稅費、過戶文件、保險、印花稅、契約份數等）",
 }
 LEVEL_HINT = {
@@ -71,7 +76,7 @@ def gen_clauses(issue, level, car, n, args):
 
 def label_clause(text, car, args):
     args_json = SimpleNamespace(**{**vars(args), "json_mode": True})
-    parsed, raw, ms, att = E.run_slm(E.SYSTEM_A, E.USER_A.format(car_type_zh=E.CAR_ZH[car], text=text), args_json)
+    parsed, raw, ms, att = E.run_slm(E.SYSTEM_A, E.build_user_a(text, car), args_json)
     if parsed is None:
         return None
     slm, errs = E.validate_a(parsed)
@@ -127,6 +132,12 @@ def law_qa():
 def merge():
     raw_path = os.path.join(OUT, "clauses_raw.jsonl")
     clauses = [json.loads(l) for l in open(raw_path, encoding="utf-8")] if os.path.exists(raw_path) else []
+    # 測試題（驗證集＋真實契約）一律不能進訓練資料
+    tests = [c["text"] for c in json.load(open(os.path.join(ROOT, "holdout_clauses.json"), encoding="utf-8"))["task_a_clauses"]]
+    real = os.path.join(ROOT, "tests", "real_contracts.json")
+    if os.path.exists(real):
+        tests += [c["text"] for k in json.load(open(real, encoding="utf-8"))["contracts"] for c in k["clauses"]]
+    clauses = [c for c in clauses if not too_close(c["text"], tests)]
     # 老師判斷燈號與題目設定一致者一定保留；不一致者，老師判黃燈（保守）也保留，
     # 否則老師常把「題目設定為黃燈」的條款判成紅或綠，黃燈樣本會幾乎消失、學生模型偏向兩極
     # 另外要求老師判斷的議題與題目主題一致（議題錯，對照出來的法條也會錯）
@@ -146,7 +157,7 @@ def merge():
         lab["plain_explanation"] = E.strip_law_mentions(lab.get("plain_explanation", ""))
         lab["suggested_action"] = E.strip_law_mentions(lab.get("suggested_action", ""))
         task.append([{"role": "system", "content": E.SYSTEM_A},
-                     {"role": "user", "content": E.USER_A.format(car_type_zh=E.CAR_ZH[c["car"]], text=c["text"])},
+                     {"role": "user", "content": E.build_user_a(c["text"], c["car"])},
                      {"role": "assistant", "content": json.dumps(lab, ensure_ascii=False)}])
     qa = law_qa()
     rows = [{"messages": m, "kind": "clause"} for m in task] + [{"messages": m, "kind": "law_qa"} for m in qa]
@@ -169,7 +180,7 @@ def merge():
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--teacher", default=os.getenv("SLM_MODEL", "qwen3:30b-a3b"))
+    ap.add_argument("--teacher", default=os.getenv("TEACHER_MODEL", "qwen3:30b-a3b"))
     ap.add_argument("--per-call", type=int, default=6)
     ap.add_argument("--rounds", type=int, default=1)
     ap.add_argument("--only-merge", action="store_true")

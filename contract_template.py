@@ -68,10 +68,67 @@ def compare(tmpl, text):
     return {"sim": sim, "cover": cover, "diffs": diffs, "fills": fills}
 
 
+ART = re.compile(r"^\s*第\s*([一二三四五六七八九十]+)\s*條\s*[:：]?\s*(?:[(（]\s*([^)）]{2,24})[)）]|([^:：（(，。\s]{2,12})(?=[:：\s]|$))?")
+ITEM = re.compile(r"^\s*([一二三四五六七八九十]+)、")
+
+
+def article_of(text):
+    """「第六條：(出賣人給付遲延)」→ ("六", "出賣人給付遲延")；不是條文開頭回傳 None。"""
+    m = ART.match(text)
+    if not m:
+        return None
+    return m.group(1), (m.group(2) or m.group(3) or "").strip()
+
+
+def title_article(text):
+    """「二、價金及給付方式：…」這種漏了「第…條」的行：若「、」後面是條標版範本的條標，回傳 (條號, 條標)。"""
+    m = ITEM.match(text)
+    if not m:
+        return None
+    rest = norm(text[m.end():])[:16]
+    for t in TEMPLATES:
+        if t.get("match_by") != "title":
+            continue
+        title = t["titles"].get(m.group(1))
+        if title and len(title) >= 4 and difflib.SequenceMatcher(None, rest[:len(title) + 2], norm(title)).ratio() >= 0.7:
+            return m.group(1), title
+    return None
+
+
+def detect_titled(clauses):
+    """條標版範本（例如經濟部中古車契約書第一條～第十八條）：用「條號＋條標」判斷是哪一份範本，不靠「一、二」編號硬對。
+    clauses：[{"article": 條號, "article_title": 條標, ...}]。回傳範本或 None。"""
+    for t in TEMPLATES:
+        if t.get("match_by") != "title":
+            continue
+        seen = {}
+        for c in clauses:
+            num, title = c.get("article"), c.get("article_title") or ""
+            want = t["titles"].get(num)
+            if want and title and difflib.SequenceMatcher(None, norm(title), norm(want)).ratio() >= 0.5:
+                seen[num] = True
+        if len(seen) >= t.get("detect_min_titles", 4):
+            return t
+    return None
+
+
+def titled_match(t, clause):
+    """在條標版範本中找這一條對應的範本文字：同一條（或「審閱」區）裡文字最像的那一款。回傳比對結果或 None。"""
+    art = clause.get("article") or ("審閱" if "審閱" in clause["text"] else None)
+    cands = [c for c in t["clauses"] if c["article"] == art]
+    if not cands:
+        return None
+    r, c = max(((compare(c, clause["text"]), c) for c in cands), key=lambda x: x[0]["sim"] + x[0]["cover"])
+    return dict(r, clause=c) if (r["sim"] >= 0.5 or r["cover"] >= 0.7) else None
+
+
 def match_clauses(texts):
-    """texts：契約條款原文列表。回傳 (範本 or None, 每條的比對結果 or None, 缺少的範本條款)。"""
+    """texts：契約條款原文列表。回傳 (範本 or None, 每條的比對結果 or None, 缺少的範本條款)。
+    只處理舊版表格式範本；條標版範本由 detect_titled／titled_match 處理（依條標對齊，不依編號）。"""
     best_t, best = None, None
     for t in TEMPLATES:
+        if t.get("match_by") == "title":
+            continue
         res = []
         for s in texts:
             cands = [(compare(c, s), c) for c in t["clauses"]]

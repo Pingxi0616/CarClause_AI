@@ -12,7 +12,7 @@
 流程：tools/ocr --prep 或 tools/ocr_win.py --prep（切頁＋去紅底）→ 每頁送進模型（串流，可回報進度）→ 依影像雜湊快取結果。
 只用 Python 標準函式庫。
 """
-import base64, hashlib, json, os, subprocess, sys, tempfile, time, urllib.request
+import base64, difflib, hashlib, io, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -21,9 +21,14 @@ OLLAMA = os.getenv("OLLAMA_HOST", "http://127.0.0.1:11434")  # 不用 localhost�
 VLM_MODEL = os.getenv("VLM_MODEL", "qwen2.5vl:7b")
 CACHE_DIR = os.path.join(ROOT, ".cache", "vlm_ocr")
 
-PROMPT = ("請逐行轉錄這張圖片中的所有文字，必須完全照原文，使用繁體中文。"
-          "不要翻譯、不要改寫、不要修正錯字、不要摘要、不要加任何說明。每一行原文輸出成一行。"
-          "勾選框請用「☑」表示有勾選、「☐」表示沒有勾選，放在選項文字前面。")
+# 提示要短：長提示＋repeat_penalty 在 qwen2.5vl 上容易觸發 Ollama「token repeat limit」而回傳 500
+PROMPT = ("請逐行轉錄這張圖片中的所有文字（包含手寫字），每一行從最左邊完整轉錄到最右邊，使用繁體中文，不要摘要或加說明。"
+          "勾選框有勾用☑、沒勾用☐。")
+# 每條橫向長條的高度約為頁寬的 TILE_RATIO（整頁一次讀，7B 視覺模型常只讀每行前半段）
+TILE_RATIO = float(os.getenv("VLM_TILE_RATIO", "0.33"))  # 實測 0.33：兩頁範本照片 77 秒（0.2 要 131 秒），掃描檔錯字率 0.1%
+TILE_OVERLAP = 0.15
+MAX_TILES = 8
+TILE_MAX_W = int(os.getenv("VLM_TILE_MAX_W", "0"))  # >0：長條寬度超過就等比縮小（影像 token 少、速度快）
 
 
 def ocr_cmd():
@@ -43,29 +48,94 @@ def prep_pages(image_paths, workdir):
     return json.loads(out.stdout)
 
 
+def _generate(png_bytes, model, on_text=None, prefix=""):
+    """單張圖片送進視覺模型（串流）。Ollama 偶發 500（重複輸出被中止）時略升溫重試。"""
+    last_err = None
+    for temp in (0, 0.3, 0.6):
+        body = {"model": model, "prompt": PROMPT, "images": [base64.b64encode(png_bytes).decode()], "stream": True,
+                "options": {"temperature": temp, "num_ctx": 8192, "num_predict": 2000}}
+        req = urllib.request.Request(OLLAMA + "/api/generate", json.dumps(body).encode(), {"Content-Type": "application/json"})
+        text = ""
+        try:
+            with urllib.request.urlopen(req, timeout=900) as r:
+                for raw in r:
+                    chunk = json.loads(raw)
+                    text += chunk.get("response", "")
+                    if on_text:
+                        on_text(prefix + text)
+                    if chunk.get("done"):
+                        break
+            return dedupe_loop(text)
+        except urllib.error.HTTPError as e:
+            last_err = e
+    raise RuntimeError(f"視覺模型轉錄失敗：{last_err}")
+
+
+def make_tiles(png_bytes):
+    """把一頁切成有重疊的橫向長條；沒有 Pillow 時整頁一次讀。"""
+    try:
+        from PIL import Image
+    except ImportError:
+        return [png_bytes]
+    im = Image.open(io.BytesIO(png_bytes)).convert("RGB")
+    w, h = im.size
+    n = max(1, min(MAX_TILES, round(h / (w * TILE_RATIO))))
+    if n == 1:
+        return [png_bytes]
+    band, ov = h / n, int(h / n * TILE_OVERLAP)
+    tiles = []
+    for i in range(n):
+        buf = io.BytesIO()
+        tile = im.crop((0, max(0, int(i * band) - ov), w, min(h, int((i + 1) * band) + ov)))
+        if TILE_MAX_W and tile.width > TILE_MAX_W:
+            tile = tile.resize((TILE_MAX_W, round(tile.height * TILE_MAX_W / tile.width)), Image.LANCZOS)
+        tile.save(buf, "PNG")
+        tiles.append(buf.getvalue())
+    return tiles
+
+
+def _norm(s):
+    return re.sub(r"[\s　，,。．、：:；;（）()「」『』☑☐□]", "", s)
+
+
+def _same_line(a, b):
+    na, nb = _norm(a), _norm(b)
+    if not na or not nb:
+        return False
+    if na in nb or nb in na:
+        return min(len(na), len(nb)) >= 6
+    return difflib.SequenceMatcher(None, na, nb).ratio() >= 0.8
+
+
+def merge_tiles(tile_texts, window=8):
+    """相鄰長條重疊區會讀到同一行兩次：相似的行只留一行，並保留比較完整（較長）的版本。"""
+    merged = []
+    for t in tile_texts:
+        for line in [ln.strip() for ln in t.splitlines() if ln.strip()]:
+            hit = next((i for i in range(len(merged) - 1, max(-1, len(merged) - 1 - window), -1)
+                        if _same_line(merged[i], line)), None)
+            if hit is None:
+                merged.append(line)
+            elif len(_norm(line)) > len(_norm(merged[hit])):
+                merged[hit] = line
+    return "\n".join(merged)
+
+
 def transcribe_page(png_path, on_text=None, model=VLM_MODEL):
-    """轉錄一頁。on_text(目前累積的文字) 會在串流時被呼叫。回傳 (文字, 秒數, 是否來自快取)。"""
+    """轉錄一頁（切成橫向長條逐條轉錄再合併）。on_text(目前累積的文字) 會在串流時被呼叫。回傳 (文字, 秒數, 是否來自快取)。"""
     data = open(png_path, "rb").read()
-    key = hashlib.sha256(data + model.encode() + PROMPT.encode()).hexdigest()[:24]
+    key = hashlib.sha256(data + model.encode() + PROMPT.encode() + f"tiled-v1-{TILE_RATIO}-{TILE_MAX_W}".encode()).hexdigest()[:24]
     cache = os.path.join(CACHE_DIR, key + ".txt")
     if os.path.exists(cache):
         text = open(cache, encoding="utf-8").read()
         if on_text:
             on_text(text)
         return text, 0.0, True
-    body = {"model": model, "prompt": PROMPT, "images": [base64.b64encode(data).decode()], "stream": True,
-            "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 3000, "repeat_penalty": 1.05}}
-    req = urllib.request.Request(OLLAMA + "/api/generate", json.dumps(body).encode(), {"Content-Type": "application/json"})
-    t0, text = time.time(), ""
-    with urllib.request.urlopen(req, timeout=900) as r:
-        for raw in r:
-            chunk = json.loads(raw)
-            text += chunk.get("response", "")
-            if on_text:
-                on_text(text)
-            if chunk.get("done"):
-                break
-    text = dedupe_loop(text)
+    t0, done = time.time(), []
+    for tile in make_tiles(data):
+        prefix = "\n".join(done) + ("\n" if done else "")
+        done.append(_generate(tile, model, on_text, prefix))
+    text = merge_tiles(done)
     os.makedirs(CACHE_DIR, exist_ok=True)
     open(cache, "w", encoding="utf-8").write(text)
     return text, time.time() - t0, False
@@ -90,7 +160,18 @@ def transcribe(image_paths, on_progress=None, model=VLM_MODEL):
         for i, p in enumerate(pages, 1):
             text, _, _ = transcribe_page(p, (lambda t, i=i: on_progress(i, len(pages), t)) if on_progress else None, model)
             result.append([ln.strip() for ln in text.splitlines() if ln.strip()])
+        unload(model)
         return result
+
+
+def unload(model=VLM_MODEL):
+    """讀完就把視覺模型移出顯存：8GB 顯卡放不下視覺模型（約 6GB）＋分析模型（約 5GB），
+    不卸載的話接下來的逐條分析會被擠到 CPU，慢十倍以上。"""
+    try:
+        body = json.dumps({"model": model, "keep_alive": 0}).encode()
+        urllib.request.urlopen(urllib.request.Request(OLLAMA + "/api/generate", body, {"Content-Type": "application/json"}), timeout=30).read()
+    except Exception:
+        pass
 
 
 def available(model=VLM_MODEL):

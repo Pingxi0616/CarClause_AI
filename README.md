@@ -19,7 +19,13 @@
 | `tools/make_train_data.py`、`train/` | 本地模型 LoRA 微調：訓練資料產生、`finetune.py`（Qwen3-4B QLoRA）、`serve.py`（本機 OpenAI 相容端點）。結果見 `SLM_任務說明.md` 第 10 節 |
 | `VLM_合約掃描Prompt.md` | 拍照掃描版的 VLM System／User Prompt、JSON 格式、程式端防呆（尚未實測） |
 
-## 目前結果（qwen3:30b-a3b，本機 Ollama）
+## 目前結果（預設：條款分析 qwen3:30b-a3b、照片 OCR qwen2.5vl:7b，本機 Ollama）
+
+> 2026-11-29 起條款分析預設改回 `qwen3:30b-a3b`；要用自行微調的小模型請設 `SLM_MODEL=carclause-qwen3-4b`。
+
+> 2026-11-28 起預設改為自行微調的 `carclause-qwen3-4b`（4.3GB）：原驗證集燈號 93%、報價單欄位 100%、真實手寫合約 14/15；舊預設 qwen3:30b-a3b 仍可用 `SLM_MODEL=qwen3:30b-a3b` 切回。詳見 `SLM_任務說明.md` 第 11～13 節。
+
+### 換成微調模型之前的 qwen3:30b-a3b 結果
 
 目前預設模型為 **qwen3:30b-a3b**（MoE 架構：總參數 30B、每次只啟用約 3B；約 18GB，RTX 5060 8GB 顯存＋32GB 記憶體的筆電可跑，部分層在 CPU）。思考模式預設關閉。
 
