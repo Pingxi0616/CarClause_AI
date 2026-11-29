@@ -1,0 +1,41 @@
+classDiagram
+  class fetch_laws {
+    <<script>>
+    +fetch(pcode)
+    +parse(page)
+  }
+  class make_train_data {
+    <<script>>
+    +gen_clauses()
+    +label_clause()
+    +law_qa()
+    +merge()
+  }
+  class finetune {
+    <<script>>
+    +download()
+    +train()
+    +merge()
+  }
+  class serve {
+    <<script>>
+    +load()
+    +generate()
+  }
+  class eval_real {
+    <<script>>
+    +main()
+  }
+  class MOJ {
+    <<external>>
+    全國法規資料庫
+  }
+  class Ollama {
+    <<external>>
+  }
+  fetch_laws --> MOJ : 下載法條
+  make_train_data --> Ollama : 老師模型產生資料
+  finetune --> make_train_data : train.jsonl
+  finetune --> Ollama : GGUF 匯入 carclause-qwen3-4b
+  serve --> finetune : 載入 LoRA
+  eval_real --> Ollama : 評測

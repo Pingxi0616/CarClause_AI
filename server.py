@@ -181,12 +181,23 @@ def ocr_images(data_urls, engine="fast", progress=None):
                 raise RuntimeError("OCR 失敗：" + out.stderr.decode(errors="ignore")[:200])
             pages = [[(ln["text"], ln["conf"]) for ln in pg["lines"]] for pg in json.loads(out.stdout)]
         # 勾選框另外用影像判讀（文字 OCR 讀不到勾選記號，不能把「沒讀到」當成「沒勾」）
-        if V.available():
-            if progress:
-                progress("ocr", page=0, pages=0, partial="正在判讀勾選欄位（是否泡水、重大事故、里程擔保…）")
+        # 每個欄位要放大裁切讀好幾次，約需 1～3 分鐘：畫面繼續顯示已讀出的全文，並顯示目前讀到哪一個欄位
+        text_done = "\n".join(t for pg in pages for t, _ in pg)
+        cache = os.path.join(HERE, ".cache", "cbx", hashlib.sha256("".join(sorted(seen)).encode()).hexdigest()[:32] + ".json")
+        if os.path.exists(cache):
+            fields = json.load(open(cache, encoding="utf-8"))
+        elif V.available():
+            def say(msg):
+                if progress:
+                    progress("checkbox", page=0, pages=0, partial=f"{msg}\n\n───── 已辨識的契約文字 ─────\n{text_done}", chars=len(text_done))
+            say("正在判讀勾選欄位…")
             try:
-                fields = CB.read_fields(paths, os.path.join(tmp, "cbx"), fields=CB.KEY_FIELDS)
+                fields = CB.read_fields(paths, os.path.join(tmp, "cbx"), fields=CB.KEY_FIELDS,
+                                        progress=lambda i, n, label: say(f"正在放大判讀勾選欄位 {i}／{n}：{label}"))
+                say("正在放大判讀手寫車價")
                 fields["price"] = CB.read_price(paths, os.path.join(tmp, "amt"), E.strict_amount)
+                os.makedirs(os.path.dirname(cache), exist_ok=True)
+                json.dump(fields, open(cache, "w", encoding="utf-8"), ensure_ascii=False)
             except Exception:
                 fields = {}
             V.unload()
@@ -799,7 +810,21 @@ def first_sentences(s, n=2, limit=120):
     return out[:limit] + ("…" if len(out) > limit else "")
 
 
-ARTICLE_FIELDS = {"一": ("mileage", "engine"), "三": ("flood", "accident"), "十三": ("fine",)}
+ARTICLE_FIELDS = {"一": ("engine", "mileage"), "三": ("accident", "flood"), "十三": ("fine",)}
+
+
+AMOUNT_GUESS = re.compile(r"((?:現金交易總價|交易總價|車價)[^。]{0,16}?)([零〇一二兩三四五六七八九壹貳參叁肆伍陸柒捌玖拾十佰百仟千萬\d—－–_□\s,]{2,40})(元整)")
+
+
+def confirmed_price(fields, flat):
+    """車價只有在兩次判讀一致、且和文字辨識沒有矛盾時才採用；否則回傳 None（不輸出猜測的數字）。"""
+    pr = fields.get("price") or {}
+    if pr.get("user"):  # 使用者對照紙本自行輸入的金額
+        return pr["value"]
+    vals = {v for _, v in E.price_readings(flat) if v}
+    if pr.get("status") == "ok" and (not vals or vals == {pr["value"]}):
+        return pr["value"]
+    return None
 DOC_ARTICLE = {"DOC-PRICE": "二", "DOC-TAX": "十四"}
 FIELD_SCRIPT = {
     "flood": ("合約上勾的是這台車曾經泡水，這是真的嗎？請說明泡水程度，並提供維修紀錄與鑑定報告；價格是否已經反映？",
@@ -825,12 +850,15 @@ def field_conclusion(code, fields, flat, ocr_text):
             checked.append(opt)
     main, others = CB.conclude(code, checked)
     img = r.get("image")
+    if r.get("user"):  # 使用者對照紙本自行選的結果：直接採用（不再加系統判讀的其他讀法）
+        main, others = r["checked"][0], []
     if main:
         risky = (code, main) in CB.RISKY
-        text = f"{label}：已勾「{main}」（請對照紙本確認）" + (f"；另有一次判讀讀到「{'、'.join(others)}」" if others else "")
+        text = (f"{label}：你對照紙本確認為「{main}」" if r.get("user") else f"{label}：已勾「{main}」（請對照紙本確認）"
+                + (f"；另有一次判讀讀到「{'、'.join(others)}」" if others else ""))
         if risky and code in ("flood", "accident"):
             text += "。賣方在合約中勾選本車為" + ("泡水車" if code == "flood" else "事故車") + "，請確認這是否是你知情且接受的車況，並確認價格是否已反映。"
-        return text, ("red" if risky else "green"), risky, (img if risky or others else None)
+        return text, ("red" if risky else "green"), risky, (None if r.get("user") else img if risky or others else None)
     if code == "mileage" and "未勾選則視為擔保" in flat:
         km = re.search(r"里程數為\s*([0-9,]+)", ocr_text)
         return (f"{label}：照片上無法確認勾選；本契約寫明「未勾選則視為擔保」，兩格都沒勾時視為賣方擔保里程"
@@ -856,7 +884,7 @@ def article_report(pairs, titled, fields, full_text, doc_cards):
                           "legal_articles": E.legal_articles(laws), "confidence": 0.4, "source": "rules", "article_no": num,
                           "seq": len(cards)})
             continue
-        level, lines, script, supplement, images, codes = "green", [], "", None, [], []
+        level, lines, script, supplement, images, codes, manual = "green", [], "", None, [], [], []
         worst = None
         for c, r in subs:
             lv = r.get("risk_level", "green")
@@ -873,31 +901,39 @@ def article_report(pairs, titled, fields, full_text, doc_cards):
             if order.get(lv, 0) >= order.get((worst or {}).get("risk_level", "green"), 0) and lv != "green":
                 worst = r
             codes += [x for x in r.get("legal_basis") or [] if x not in codes]
-        for code in ARTICLE_FIELDS.get(num, ()):
+        field_lines = []
+        for code in ARTICLE_FIELDS.get(num, ()):  # 依條文順序（第一款在前），文字與截圖順序一致
             fc = field_conclusion(code, fields, flat, full_text)
             if not fc:
                 continue
             text, flv, risky, img = fc
-            lines.insert(0, text)
+            field_lines.append(text)
+            if "無法判讀" in text or (fields.get(code) or {}).get("user"):  # 讀不到勾選：讓使用者對照紙本自己選（選過的仍可修改）
+                spec = next(f for f in CB.FIELDS if f[0] == code)
+                manual.append({"code": code, "label": spec[1], "type": "choice", "options": spec[4]})
             if order[flv] > order[level]:
                 level = flv
             if risky and code in FIELD_SCRIPT:
                 script, supplement = FIELD_SCRIPT[code]
             if img:
                 images.append({"label": text.split("：")[0] + "（請放大確認勾選位置）", "src": img})
+        lines[:0] = field_lines
         if num == "二":
             pr = fields.get("price") or {}
             reads = E.price_readings(flat)
-            vals = {v for _, v in reads if v}
-            if pr.get("status") == "ok" and (not vals or vals == {pr["value"]}):
+            if pr.get("user"):
+                lines.insert(0, f"車價：新臺幣 {pr['value']:,} 元（你對照紙本輸入）")
+                manual.append({"code": "price", "label": "車價（新臺幣，元）", "type": "amount"})
+            elif confirmed_price(fields, flat):
                 lines.insert(0, f"車價：新臺幣 {pr['value']:,} 元（兩次判讀一致，請對照紙本確認）")
             elif reads or pr.get("status") == "uncertain":
-                lines.insert(0, "車價：照片上的手寫金額無法可靠辨識，系統不輸出猜測的數字，請對照紙本確認金額。")
+                lines.insert(0, "車價：照片上的手寫金額無法可靠辨識，系統不輸出猜測的數字，請對照紙本，在下方自行輸入金額。")
+                manual.append({"code": "price", "label": "車價（新臺幣，元）", "type": "amount"})
                 level = max(level, "yellow", key=order.get)
                 if pr.get("image"):
                     images.append({"label": "車價（請放大確認金額）", "src": pr["image"]})
                 for c, _ in subs:  # 原文中的猜測金額遮掉
-                    c["text"] = re.sub(r"((?:現金交易總價|交易總價|車價)[^。]{0,16}?)([零〇一二兩三四五六七八九壹貳參叁肆伍陸柒捌玖拾十佰百仟千萬\d—－–_□\s,]{2,40})(元整)", r"\1〔金額請對照紙本〕\3", c["text"])
+                    c["text"] = AMOUNT_GUESS.sub(r"\1〔金額請對照紙本〕\3", c["text"])
         for d in doc_cards:
             if num == "二" and d["clause_id"] == "DOC-PRICE":
                 continue  # 價格已在上面處理，不輸出猜測的數字
@@ -914,13 +950,13 @@ def article_report(pairs, titled, fields, full_text, doc_cards):
         else:
             reason = "與經濟部範本一致，已填寫的內容沒有發現問題。"
         if summaries:
-            reason += "\n白話說明：" + "".join(summaries[:2])
+            reason += "\n白話說明：" + ("\n".join(summaries) if len(summaries) > 1 else summaries[0])
         law_items = laws + [(x, "") for x in codes if x not in {c for c, _ in laws} and x not in ("USED_STD", "NEW_STD")]
         cards.append({"clause_id": f"A{num}", "page": subs[0][0].get("page", 1),
                       "original_text": "\n".join(c["text"] for c, _ in subs), "risk_level": level,
                       "title": title + "｜" + LEVEL_ZH[level], "reason": reason,
                       "negotiation_script": "" if level == "green" else first_sentences(script, 1, 120),
-                      "supplement_clause": None if level == "green" else supplement, "images": images,
+                      "supplement_clause": None if level == "green" else supplement, "images": images, "manual": manual,
                       "legal_basis": [c for c, _ in law_items], "legal_articles": E.legal_articles(law_items),
                       "confidence": 0.6 if images else 0.85, "source": "template", "article_no": num, "seq": len(cards)})
     counts = {k: sum(c["risk_level"] == k for c in cards) for k in ("red", "yellow", "green")}
@@ -962,12 +998,18 @@ PARTY_LINE = re.compile(r"出賣人|買受人|出售\s*[（(]?人|姓\s*名|電\
 
 def strip_party_lines(text):
     """OCR 全文中刪掉當事人資料欄（姓名、電話、地址、統編…）：報告裡完全不出現。"""
+    # 只刪「欄位標籤」短行（姓名、電話…）；條文裡出現「甲方(買受人)」的句子不能刪，否則整頁條文都會不見
     keep, in_party = [], False
     for ln in text.splitlines():
-        if re.search(r"第十八條|簽約日期|立契約書人", ln) or (PARTY_LINE.search(ln) and len(ln) < 40):
-            in_party = in_party or bool(re.search(r"第十八條|出賣人|買受人|出售", ln))
+        s = ln.strip()
+        if s.startswith("— 第"):
+            in_party = False
+        elif re.search(r"第十八條|簽約日期|立契約書人", s):
+            in_party = True
             continue
-        if in_party and len(ln) < 40:
+        elif PARTY_LINE.search(s) and len(s) < 20 and not re.search(r"第.{1,3}條|甲方|乙方|[，。；]", s):
+            continue
+        elif in_party and len(s) < 40 and not re.search(r"第.{1,3}條|[，。；]", s):
             continue
         keep.append(ln)
     return "\n".join(keep)
@@ -1055,7 +1097,7 @@ def save_debug(stage_data):
         return None
 
 
-def analyze(payload, progress=None):
+def analyze(payload, progress=None, ctx=None):
     t0 = time.perf_counter()
     car_type = payload.get("type", "used")
     engine = "accurate" if payload.get("engine") == "accurate" and V.available() else "fast"
@@ -1170,8 +1212,17 @@ def analyze(payload, progress=None):
         r["legal_articles"] = arts + E.legal_articles([c for c in r.get("legal_basis", []) if c not in have])
     if titled:
         results, summary_line = article_report(clause_pairs, titled, fields, full_text, cards)
+        if ctx is not None:  # 留給「依使用者填寫結果重新判讀」使用（只在記憶體，不存檔）
+            ctx.update(pairs=clause_pairs, titled=titled, fields=fields, full_text=full_text, cards=cards)
     else:
         results, summary_line = compose_report(results, titled)
+    ocr_text = strip_party_lines("\n\n".join(f"— 第 {i} 頁 —\n" + "\n".join(t for t, _ in lines) for i, lines in enumerate(masked_pages, 1)))
+    price = confirmed_price(fields, re.sub(r"\s+", "", full_text))
+    if titled or fields.get("price"):
+        # 手寫車價沒有可靠讀到：分期試算不帶入猜測的數字（留給使用者自行輸入），全文中的猜測金額也遮掉
+        fin["price"] = price
+        if price is None:
+            ocr_text = AMOUNT_GUESS.sub(r"\1〔金額請對照紙本〕\3", ocr_text)
     timing["total_ms"] = round((time.perf_counter() - t0) * 1000)
     save_debug({"1_ocr": masked_pages, "2_clauses": [{k: v for k, v in c.items() if k != "conf"} for c in clauses],
                 "3_template": {"titled": titled and titled["id"], "table": tmpl and tmpl["id"], "roles": roles,
@@ -1181,13 +1232,35 @@ def analyze(payload, progress=None):
     return {"title": title or ("中古汽車買賣契約" if car_type == "used" else "新車訂購單"), "vehicle": vehicle,
             "masked": masked_total, "clauses": results, "fin": fin, "fin_alerts": alerts, "fin_fixes": fixes, "template": tsum,
             "summary_line": summary_line,
-            "ocr_text": strip_party_lines("\n\n".join(f"— 第 {i} 頁 —\n" + "\n".join(t for t, _ in lines) for i, lines in enumerate(masked_pages, 1))),
+            "ocr_text": ocr_text,
             "timing": timing, "ocr_engine": engine,
             "engine": f"{'視覺模型 ' + V.VLM_MODEL if engine == 'accurate' else OCR_NAME} OCR ＋ {MODEL} ＋ 規則引擎"}
 
 
 # ───────────── 背景工作（精準模式要好幾分鐘，前端輪詢進度） ─────────────
 JOBS = {}
+
+
+def rejudge(job, overrides):
+    """使用者對照紙本自行輸入車價、勾選結果後重新判讀：只重跑各條的燈號組合（不重新 OCR、不呼叫模型），幾乎即時。"""
+    ctx = job.get("ctx") or {}
+    if not ctx.get("pairs"):
+        raise ValueError("這份報告不支援重新判讀（只有經濟部條標版範本可用），或伺服器已重新啟動，請重新分析")
+    fields = {k: v for k, v in ctx["fields"].items()}
+    for code, val in (overrides or {}).items():
+        if val in (None, ""):
+            continue
+        if code == "price":
+            v = int(float(val))
+            if v > 0:
+                fields["price"] = {"label": "車價", "status": "ok", "value": v, "user": True}
+            continue
+        spec = next((f for f in CB.FIELDS if f[0] == code), None)
+        if spec and val in spec[4]:
+            fields[code] = {"label": spec[1], "checked": [val], "status": "ok", "user": True}
+    cards, summary = article_report(ctx["pairs"], ctx["titled"], fields, ctx["full_text"], ctx["cards"])
+    return {"clauses": cards, "summary_line": summary,
+            "price": confirmed_price(fields, re.sub(r"\s+", "", ctx["full_text"]))}
 
 
 def start_job(payload):
@@ -1199,7 +1272,7 @@ def start_job(payload):
 
     def run():
         try:
-            job["result"] = analyze(payload, progress)
+            job["result"] = analyze(payload, progress, job.setdefault("ctx", {}))
             job["status"] = "done"
         except BaseException as e:  # 任何錯誤（含 SystemExit）都要標成失敗，畫面才不會永遠停在「執行中」
             job.update(status="error", error=f"{type(e).__name__}: {e}")
@@ -1221,6 +1294,11 @@ def model_ready():
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=STATIC, **kw)
+
+    def end_headers(self):
+        # 不讓瀏覽器快取網頁：改版後重新整理就是新版（否則常看到舊畫面）
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
 
     def log_message(self, fmt, *args):
         first = str(args[0] if args else "")  # 錯誤記錄時 args[0] 可能是 HTTPStatus，不是字串
@@ -1244,13 +1322,23 @@ class Handler(SimpleHTTPRequestHandler):
             job = JOBS.get(self.path.rsplit("/", 1)[-1])
             if not job:
                 return self._json(404, {"error": "找不到這個分析工作（伺服器可能重新啟動過）"})
-            pub = {k: v for k, v in job.items() if k != "started"}
-            pub["partial"] = mask(job.get("partial", ""))[0][-1500:]  # 即時預覽也要遮罩個資
+            pub = {k: v for k, v in job.items() if k not in ("started", "ctx")}
+            part = mask(job.get("partial", ""))[0]  # 即時預覽也要遮罩個資
+            pub["partial"] = part[:5000] if job.get("stage") == "checkbox" else part[-1500:]
             pub["elapsed"] = round(time.time() - job["started"], 1)
             return self._json(200, pub)
         return super().do_GET()
 
     def do_POST(self):
+        if self.path == "/api/rejudge":
+            try:
+                req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+                job = JOBS.get(req.get("job", ""))
+                if not job or job.get("status") != "done":
+                    return self._json(404, {"error": "找不到這份報告（伺服器可能重新啟動過），請重新分析一次"})
+                return self._json(200, rejudge(job, req.get("overrides") or {}))
+            except Exception as e:
+                return self._json(400, {"error": f"{type(e).__name__}: {e}"})
         if self.path != "/api/analyze":
             return self._json(404, {"error": "not found"})
         n = int(self.headers.get("Content-Length", 0))

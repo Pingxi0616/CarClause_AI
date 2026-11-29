@@ -68,7 +68,7 @@ def _transcribe_checks(png_bytes, options, model=V.VLM_MODEL):
     return picked
 
 
-def read_fields(image_paths, workdir, fields=None, model=V.VLM_MODEL):
+def read_fields(image_paths, workdir, fields=None, model=V.VLM_MODEL, progress=None):
     """image_paths：原始照片。回傳各欄位判讀結果。沒有快速 OCR 或 Pillow 時全部回傳 not_found。"""
     want = [f for f in FIELDS if not fields or f[0] in fields]
     result = {code: {"label": label, "checked": [], "status": "not_found", "page": None} for code, label, *_ in want}
@@ -102,6 +102,8 @@ def read_fields(image_paths, workdir, fields=None, model=V.VLM_MODEL):
             hit = next((ln for ln in lines if re.search(pat, ln["text"])), None)
             if not hit:
                 continue
+            if progress:  # 畫面顯示目前讀到第幾個欄位
+                progress([c for c, *_ in want].index(code) + 1, len(want), label)
             lh = max(hit["h"], 0.012)
             # 上方多留幾行：手寫的勾常畫在方框左上方、超出這一行；裁太緊會把勾切掉。
             # 模糊照片上，同一個勾換個裁切位置就可能讀到或讀不到（實測各約一半），

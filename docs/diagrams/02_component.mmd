@@ -1,0 +1,35 @@
+flowchart TB
+  web["<b>Web 前端</b><br/>[Container: HTML / JavaScript]"]:::container
+
+  subgraph api["分析伺服器 server.py"]
+    direction TB
+    handler["<b>Handler / start_job</b><br/>[Component: HTTP]<br/>接收請求、回報進度"]:::comp
+    subgraph pipe["條款分析管線"]
+      direction TB
+      ocr["<b>OCR 模組</b><br/>[vlm_ocr / ocr_win]"]:::comp
+      split["<b>條款切分</b><br/>[split_clauses]"]:::comp
+      tmpl["<b>範本比對</b><br/>[contract_template]"]:::comp
+      risk["<b>風險分析</b><br/>[classify / rules_a]"]:::comp
+      law["<b>法條對照</b><br/>[decide_refs]"]:::comp
+      ocr --> split --> tmpl --> risk --> law
+    end
+    cbx["<b>勾選與車價判讀</b><br/>[checkbox.py]"]:::comp
+    report["<b>報告組裝</b><br/>[article_report]"]:::comp
+    handler --> pipe
+    handler --> cbx
+    pipe --> report
+    cbx --> report
+  end
+
+  data[("<b>法規與範本資料</b><br/>[JSON]<br/>範本、法條原文")]:::container
+  ollama["<b>Ollama</b><br/>[External]<br/>照片轉錄、勾選判讀、條款判斷<br/>qwen3:30b-a3b、qwen2.5vl:7b"]:::ext
+
+  web -.->|"POST /api/analyze<br/>GET /api/job"| handler
+  api -.->|"[檔案]"| data
+  api -.->|"[HTTP]"| ollama
+
+  classDef container fill:#1168bd,color:#fff,stroke:#0b4884
+  classDef comp fill:#85bbf0,color:#000,stroke:#5d82a8
+  classDef ext fill:#8a8a8a,color:#fff,stroke:#6b6b6b
+  style api fill:none,stroke:#444,stroke-dasharray:6 4
+  style pipe fill:#f4f8fc,stroke:#bbb
