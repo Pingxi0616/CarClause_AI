@@ -130,10 +130,9 @@ textarea:focus,input:focus{outline:2px solid var(--teal-l);border-color:var(--te
 .manual .mout{margin-top:6px;font-size:13px}
 .myphotos{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
 .myphotos figure{margin:0;position:relative}
-.myphotos img{height:140px;border:1px solid var(--line);border-radius:8px;cursor:zoom-in}
-.myphotos img.big{height:auto;max-width:100%;cursor:zoom-out}
+.myphotos img{max-height:420px;max-width:100%;border:1px solid var(--line);border-radius:8px;cursor:zoom-in}
+.myphotos img.big{max-height:none;width:100%;cursor:zoom-out}
 .myphotos figure.bigf{flex-basis:100%}
-.myphotos button{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:24px;height:24px;background:#0008;color:#fff;cursor:pointer}
 .conf{font-size:12.5px;color:var(--yel-d);background:var(--yel-l);border-radius:8px;padding:6px 10px;margin-bottom:10px}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 .acts button{border:1px solid var(--teal);color:var(--teal-d);background:#fff;border-radius:10px;padding:7px 12px;font-size:13px}
@@ -208,8 +207,8 @@ footer b{color:var(--ink)}
       <div class="drop" id="drop">
         <div style="font-size:34px">📄</div>
         <b>拖曳契約照片到這裡，或</b>
-        <div style="margin-top:8px"><label class="btn btn-g" style="display:inline-block">選擇照片<input id="file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label></div>
-        <p class="note" style="margin:10px 0 0">支援 JPG／PNG，最多 5 張（多頁契約請依頁碼順序上傳）。照片只會在這台電腦上處理，不會上傳到網路。</p>
+        <div style="margin-top:8px"><label class="btn btn-g" style="display:inline-block">選擇照片<input id="file" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden></label></div>
+        <p class="note" style="margin:10px 0 0">支援 JPG／PNG，最多 5 張（多頁契約請依頁碼順序上傳）</p>
       </div>
       <div class="thumbs" id="thumbs"></div>
       <div class="row" id="sampleShots" style="margin-top:12px;justify-content:flex-start">
@@ -268,7 +267,11 @@ footer b{color:var(--ink)}
     <div class="acts"><button id="copyReport">📋 複製完整報告</button><button id="againBtn">↺ 重新掃描</button></div>
   </div>
   <div id="demoNote" class="warnbar hide"></div>
-  <div id="tmplNote" class="card hide" style="border-left:6px solid var(--teal)"></div>
+  <div class="card hide" id="srcCard">
+    <h2>📄 本次偵測的原始檔案</h2>
+    <p class="note" id="srcNote" style="margin:0 0 10px"></p>
+    <div id="srcBody" class="myphotos"></div>
+  </div>
 
   <div class="summary" id="summary"></div>
   <div style="height:16px"></div>
@@ -282,16 +285,8 @@ footer b{color:var(--ink)}
   </div>
   <div id="clauses"></div>
 
-  <div class="card" id="myPhotos">
-    <h2>📷 我的對照照片</h2>
-    <p class="note" style="margin:0 0 10px">可另外加入紙本契約的近拍照片（例如車價、勾選框），方便和上面的分析結果逐條對照。照片只顯示在你的瀏覽器，不會送出或分析；點照片可放大。</p>
-    <label class="btn btn-g" style="display:inline-block;cursor:pointer">＋ 加入照片<input type="file" id="myPhotoInput" accept="image/png,image/jpeg,image/webp" multiple hidden></label>
-    <div id="myPhotoList" class="myphotos"></div>
-  </div>
-
-  <details class="card hide" id="ocrBox"><summary style="cursor:pointer;font-weight:600">🔎 查看 OCR 辨識全文（已遮罩個資）</summary>
-    <pre id="ocrText" style="white-space:pre-wrap;font-family:inherit;font-size:13.5px;background:#F7F4EF;border-radius:10px;padding:12px;margin:12px 0 0"></pre>
-    <p class="note" id="engineInfo" style="margin:8px 0 0"></p></details>
+  <details class="card hide" id="ocrBox"><summary style="cursor:pointer;font-weight:600">🔎 查看辨識全文（已遮罩個資）</summary>
+    <pre id="ocrText" style="white-space:pre-wrap;font-family:inherit;font-size:13.5px;background:#F7F4EF;border-radius:10px;padding:12px;margin:12px 0 0"></pre></details>
 
   <div class="card" id="aprCard">
     <h2>💰 分期真實成本試算</h2>
@@ -322,7 +317,7 @@ footer b{color:var(--ink)}
 
 <footer><div class="wrap">
   <b>法律資訊聲明</b>：本系統提供法律資訊與風險提示，不構成個案正式法律意見。分析結果依公開法規自動比對產生，可能因契約全文、主管機關最新公告或個案事實而不同；如有重大爭議，請洽詢律師、地方政府消費者服務中心、1950 消費者服務專線或法律扶助基金會。
-  <div style="margin-top:8px">© 2026 契車通 CarClause AI · NextWave：AI 法創黑客松參賽原型</div>
+  <div style="margin-top:8px">© 2026 契車通 CarClause AI</div>
 </div></footer>
 <div class="toast" id="toast"></div>
 
@@ -558,7 +553,7 @@ function oralClauses(notes, contractText){
 }
 
 /* ─────────────── 狀態 ─────────────── */
-const state={type:"used",mode:"sample",files:[],filter:"all",result:null,server:null,manual:{},myPhotos:[]};
+const state={type:"used",mode:"sample",files:[],filter:"all",result:null,server:null,manual:{},source:null};
 
 /* ─────────────── 本機 AI 伺服器偵測（python3 server.py） ─────────────── */
 const isHttp=()=>location.protocol.startsWith("http");
@@ -571,8 +566,9 @@ async function detectServer(){
   }
   const live=isLive();
   const b=$("#engineBadge");
-  b.textContent=live?"🟢 本機 AI 已連線":state.server?"🟡 模型未就緒":"離線展示版";
-  b.title=live?(state.server.ocr_name||"Apple Vision")+" OCR ＋ "+state.server.model+" ＋ 規則引擎（全部在本機執行）":"";
+  b.textContent=live?"":state.server?"🟡 模型未就緒":"離線展示版";
+  b.classList.toggle("hide",live);
+  b.title="";
   $("#sampleShots").classList.toggle("hide",!isHttp());
   const vlm=live&&state.server.vlm_ready;
   $("#engineSel").classList.toggle("hide",!vlm);
@@ -581,9 +577,10 @@ async function detectServer(){
   fastBtn.classList.toggle("hide",!!state.server&&state.server.fast_ocr===false);
   if(state.server&&state.server.fast_ocr===false&&vlm){state.engine="accurate";$$("#engineSel [data-engine]").forEach(x=>x.classList.toggle("on",x.dataset.engine==="accurate"))}
   $("#uploadNote").innerHTML=live
-    ?"🟢 已連線本機 AI：照片會在<b>這台電腦上</b>以 OCR＋小模型＋規則引擎分析，不會上傳到網路。小模型判斷可能出錯，請搭配原文確認。"
+    ?""
     :state.server?"🟡 本機伺服器已啟動，但找不到模型 "+esc(state.server.model)+"：請打開 Ollama 並執行 <code>ollama pull "+esc(state.server.model)+"</code>。目前以範例結果展示。"
     :"離線展示模式：照片不會被分析，將以同類型範例契約展示流程。要真的分析照片，請在專案資料夾執行 <code>python3 server.py</code>，再打開 http://localhost:8765。";
+  $("#uploadNote").classList.toggle("hide",live);
   $("#pasteNote").textContent=live
     ?"貼上的文字會先遮罩個資，再由本機小模型逐條分級，並經規則引擎覆核。"
     :"貼上的文字會先遮罩個資，再由內建規則引擎逐條檢查（離線模式未接語言模型，未命中規則的條款會標示需人工確認）。";
@@ -612,6 +609,7 @@ function renderPaper(){
 $$("#typeSeg button").forEach(b=>b.onclick=()=>{
   $$("#typeSeg button").forEach(x=>x.classList.toggle("on",x===b));
   const prevOral=SAMPLES[state.type].oral;
+  if(state.type!==b.dataset.type&&state.files.length){state.files=[];renderThumbs()}  // 換契約類型：先前上傳的照片不再適用
   state.type=b.dataset.type;
   if($("#oral").value===prevOral) $("#oral").value="";
   renderPaper(); updateStart();
@@ -629,14 +627,16 @@ $$("#oralChips .chip").forEach(c=>c.onclick=()=>{
   const v=$("#oral").value.trim(); if(v.includes(c.textContent)) return;
   $("#oral").value=v?v+"、"+c.textContent:c.textContent;
 });
-// 一次只分析一份契約、一張照片：再選一張會取代前一張
+// 一份契約最多 5 頁：照片依選取（或拖曳）順序當作第 1、2…頁，可分次加入
+const MAX_FILES=5;
 async function addFiles(list){
   const files=[...list];
   if(!files.length) return;
-  if(files.length>1) toast("一次只能上傳一張照片，已使用第一張："+files[0].name);
-  const f=files[0];
-  if(!/image\/(png|jpeg|webp)/.test(f.type)){toast("只支援 JPG／PNG／WEBP："+f.name);return}
-  try{state.files=[{name:f.name,url:await shrink(await readAsURL(f))}]}catch(e){toast(e.message)}
+  for(const f of files){
+    if(state.files.length>=MAX_FILES){toast("最多 "+MAX_FILES+" 張，其餘照片未加入");break}
+    if(!/image\/(png|jpeg|webp)/.test(f.type)){toast("只支援 JPG／PNG／WEBP："+f.name);continue}
+    try{state.files.push({name:f.name,url:await shrink(await readAsURL(f))})}catch(e){toast(e.message)}
+  }
   renderThumbs();
 }
 // 多頁範例：左右並排合成一張（中間留白當裝訂縫，伺服器會自動切回兩頁）
@@ -662,7 +662,7 @@ async function loadShots(t){
   renderThumbs(); toast("已帶入範例照片");
 }
 function renderThumbs(){
-  $("#thumbs").innerHTML=state.files.map((f,i)=>`<div class="thumb"><img src="${f.url}" alt="${esc(f.name)}"><span>契約照片</span><button data-i="${i}" aria-label="移除">✕</button></div>`).join("");
+  $("#thumbs").innerHTML=state.files.map((f,i)=>`<div class="thumb"><img src="${f.url}" alt="${esc(f.name)}"><span>${state.files.length>1?"第 "+(i+1)+" 頁":"契約照片"}</span><button data-i="${i}" aria-label="移除">✕</button></div>`).join("");
   $$("#thumbs button").forEach(b=>b.onclick=()=>{state.files.splice(+b.dataset.i,1);renderThumbs()});
   updateStart();
 }
@@ -688,6 +688,7 @@ const STEPS=[
 ];
 function show(id){["home","proc","result"].forEach(s=>$("#"+s).classList.toggle("hide",s!==id));window.scrollTo({top:0,behavior:"smooth"})}
 $("#startBtn").onclick=()=>{
+  captureSource();
   const live=isLive()&&state.mode!=="sample";
   let job;
   if(live){
@@ -785,15 +786,6 @@ function renderResult(){
   $("#resSub").textContent=(r.vehicle?r.vehicle+"・":"")+`共 ${cs.length} 項檢查・已遮罩 ${r.masked} 處個資`;
   const note=r.demo||(r.timing&&r.timing.degraded?"⚠ AI 模型這次回應太慢，部分條款改用快速模式（只依規則檢查），這些條款會標示「請人工確認」。電腦較忙時可稍後再分析一次（已分析過的條款會直接沿用結果）。":"");
   $("#demoNote").textContent=note; $("#demoNote").classList.toggle("hide",!note);
-  const t=r.template;
-  $("#tmplNote").classList.toggle("hide",!t);
-  if(t){
-    const chip=(n,label,color)=>`<span style="display:inline-block;margin:4px 6px 0 0;padding:4px 10px;border-radius:999px;font-size:13px;background:${color}">${label} <b>${n}</b></span>`;
-    $("#tmplNote").innerHTML=`<b>📄 偵測到：${esc(t.name)}</b>
-      <div class="note" style="margin:4px 0 6px">逐條比對主管機關公告範本：與範本相同的條文直接判定；只有被改過、範本外新增或缺少的條文才需要你特別注意。</div>
-      ${chip(t.same,"與範本一致","var(--grn-l)")}${chip(t.modified,"⚠️ 被修改",t.modified?"var(--red-l)":"#F1EDE7")}${chip(t.added,"📎 範本外新增",t.added?"var(--yel-l)":"#F1EDE7")}${chip(t.missing,"缺少範本條款",t.missing?"var(--yel-l)":"#F1EDE7")}
-      <div class="note" style="margin-top:6px;font-size:12px">範本來源：${esc(t.provenance)}</div>`;
-  }
   const g=n.red>=2?{c:"var(--red)",t:"高風險：建議暫緩簽約",s:`有 ${n.red} 條紅燈條款，請先要求修改再簽名。`}
          :n.red===1||n.yellow>=3?{c:"var(--yel)",t:"中度風險：修改後再簽",s:"有需要追問或補寫的條款，處理完再簽。"}
          :{c:"var(--teal)",t:"低風險：大致合規",s:"仍請確認黃燈項目與口頭承諾都已寫入。"};
@@ -805,24 +797,26 @@ function renderResult(){
   $$("#filterTabs button").forEach(b=>{const f=b.dataset.f;b.classList.toggle("on",f===state.filter);
     b.classList.toggle("hide",f==="gray"&&!n.gray);
     b.textContent={all:`全部 ${cs.length}`,red:`🔴 紅燈必改 ${n.red}`,yellow:`🟡 黃燈注意 ${n.yellow}`,green:`🟢 綠燈合規 ${n.green}`,gray:`⚪ 不適用 ${n.gray}`}[f]});
-  renderClauses();
+  renderClauses(); renderSource();
   const f=r.fin||{};
   $("#aPrice").value=f.price??"";$("#aDown").value=f.down??"";$("#aN").value=f.n??"";$("#aPmt").value=f.pmt??"";$("#aFee").value=f.fee??"";
   calcApr();
   $("#ocrBox").classList.toggle("hide",!r.ocr_text);
-  if(r.ocr_text){$("#ocrText").textContent=r.ocr_text;
-    $("#engineInfo").textContent="分析引擎："+r.engine+"・總耗時 "+(r.timing.total_ms/1000).toFixed(1)+" 秒・全部在本機執行"}
+  if(r.ocr_text) $("#ocrText").textContent=r.ocr_text;
   show("result");
 }
 const tOrder=c=>({modified:0,added:1,missing:2}[c.template_status]??3);  // 同燈號內：被改的條文排最前面
+const LV_ORDER={red:0,yellow:1,green:2,gray:3};
+const byLight=(a,b)=>(!!b.pin-!!a.pin)||LV_ORDER[a.risk_level]-LV_ORDER[b.risk_level]||((a.seq??999)-(b.seq??999))||(a.page||99)-(b.page||99)||tOrder(a)-tOrder(b);
 function renderClauses(){
   const order={red:0,yellow:1,green:2,gray:3};
   const list=state.result.clauses.filter(c=>state.filter==="all"||c.risk_level===state.filter)
-    .sort((a,b)=>(!!b.pin-!!a.pin)||((a.seq??999)-(b.seq??999))||order[a.risk_level]-order[b.risk_level]||tOrder(a)-tOrder(b)||(a.page||99)-(b.page||99));
+    // 紅燈在前、黃燈其次、綠燈在後；同燈號內依條款順序（第一條→最後一條）。掃描照片與範例都用同一種排法
+    .sort(byLight);
   $("#clauses").innerHTML=list.length?list.map((c,i)=>`
    <div class="card clause ${c.risk_level}">
      <div class="chead"><span class="badge ${c.risk_level}"><i></i>${LV[c.risk_level]}</span><span class="ctitle">${esc(c.title)}</span>
-       <span class="cpage">${c.source?({rules:"⚙️ 規則引擎覆核・",template:"📄 範本比對・"}[c.source]||"🤖 小模型判斷・"):""}${c.page>0?`第 ${c.page} 頁・${esc(c.clause_id)}`:c.page<0?"範本條款":"口頭承諾"}</span></div>
+       <span class="cpage">${c.page>0?`第 ${c.page} 頁・${esc(c.clause_id)}`:c.page<0?"範本條款":"口頭承諾"}</span></div>
      <div class="orig" style="white-space:pre-line"><small>${c.template_status==="missing"?"經濟部範本原文（這份契約中找不到）":"原文"}</small>${esc(c.original_text)}</div>
      ${c.template_text?`<div class="orig" style="background:var(--grn-l)"><small>經濟部範本原文（對照用）</small>${esc(c.template_text)}</div>`:""}
      <div class="reason"><b>💡 問題：</b>${esc(c.reason)}</div>
@@ -839,8 +833,6 @@ function renderClauses(){
        ${c.supplement_clause&&!c.supplement_clause.startsWith("見下方")?`<button data-copy="c" data-i="${i}">📝 複製補充約定條款</button>`:""}
      </div>
    </div>`).join(""):`<div class="card note">這個分類沒有條款。</div>`;
-  const sl=state.result.summary_line;
-  if(sl&&state.filter==="all") $("#clauses").insertAdjacentHTML("beforeend",`<div class="card note" style="white-space:pre-line">${esc(sl)}</div>`);
   $$("#clauses [data-copy]").forEach(b=>b.onclick=()=>{const c=list[+b.dataset.i];copy(b.dataset.copy==="s"?c.negotiation_script:c.supplement_clause,b)});
   $$("#clauses [data-rejudge]").forEach(b=>b.onclick=()=>rejudge(b));
   $$("#clauses [data-man]").forEach(el=>el.oninput=()=>{
@@ -878,15 +870,23 @@ function manualNote(k){
   const risky=MANUAL_RISK[k]&&MANUAL_RISK[k](v);
   return risky?`<span style="color:var(--red)">⚠ 你對照紙本選的是「${esc(v)}」：${MANUAL_TEXT[k]}</span>`:`你對照紙本選的是「${esc(v)}」。`;
 }
-// 我的對照照片：只在瀏覽器顯示，不上傳
-$("#myPhotoInput").onchange=e=>{
-  for(const f of e.target.files) state.myPhotos.push({name:f.name,url:URL.createObjectURL(f)});
-  e.target.value="";renderMyPhotos();
-};
-function renderMyPhotos(){
-  $("#myPhotoList").innerHTML=state.myPhotos.map((p,i)=>`<figure><img src="${p.url}" alt="${esc(p.name)}" data-i="${i}"><button title="移除" data-rm="${i}">×</button></figure>`).join("");
-  $$("#myPhotoList img").forEach(im=>im.onclick=()=>{im.classList.toggle("big");im.parentNode.classList.toggle("bigf")});
-  $$("#myPhotoList [data-rm]").forEach(b=>b.onclick=()=>{const [p]=state.myPhotos.splice(+b.dataset.rm,1);URL.revokeObjectURL(p.url);renderMyPhotos()});
+// 本次偵測的原始檔案：開始分析時記下（上傳的照片／範本契約／貼上的文字），報告下方原樣顯示，方便逐條對照
+function captureSource(){
+  if(state.mode==="upload") state.source={kind:"image",items:state.files.map(f=>({name:f.name,url:f.url}))};
+  else if(state.mode==="sample") state.source={kind:"paper",html:$("#paper").innerHTML};
+  else state.source={kind:"text",text:$("#pasteText").value};
+}
+function renderSource(){
+  const src=state.source;
+  $("#srcCard").classList.toggle("hide",!src);
+  if(!src) return;
+  $("#srcNote").textContent={image:"這是本次上傳並分析的契約照片，可和下方的分析結果逐條對照；點照片可放大。",
+    paper:"這是本次分析的範本契約原文，可和下方的分析結果逐條對照。",text:"這是本次貼上並分析的契約文字。"}[src.kind];
+  $("#srcBody").innerHTML=src.kind==="image"
+    ?src.items.map(p=>`<figure><img src="${p.url}" alt="${esc(p.name)}"></figure>`).join("")
+    :src.kind==="paper"?`<div class="paper" style="flex-basis:100%">${src.html}</div>`
+    :`<pre style="flex-basis:100%;white-space:pre-wrap;font-family:inherit;font-size:13.5px;background:#F7F4EF;border-radius:10px;padding:12px;margin:0">${esc(src.text)}</pre>`;
+  $$("#srcBody img").forEach(im=>im.onclick=()=>{im.classList.toggle("big");im.parentNode.classList.toggle("bigf")});
 }
 $$("#filterTabs button").forEach(b=>b.onclick=()=>{state.filter=b.dataset.f;$$("#filterTabs button").forEach(x=>x.classList.toggle("on",x===b));renderClauses()});
 
@@ -909,7 +909,7 @@ $("#againBtn").onclick=()=>{show("home")};
 $("#copyReport").onclick=e=>{
   const r=state.result;
   const txt=[`【契車通健檢報告】${r.title}${r.vehicle?"｜"+r.vehicle:""}`,""]
-    .concat(r.clauses.map(c=>`[${LV[c.risk_level]}] ${c.title.split("｜")[0]}\n原文：${c.original_text}\n問題：${c.reason}`+
+    .concat(r.clauses.slice().sort(byLight).map(c=>`[${LV[c.risk_level]}] ${c.title.split("｜")[0]}\n原文：${c.original_text}\n問題：${c.reason}`+
       (c.manual||[]).filter(m=>state.manual[m.code]).map(m=>`\n使用者對照紙本填寫：${m.label}「${state.manual[m.code]}」`).join("")+
       (c.negotiation_script?`\n建議：${c.negotiation_script}`:"")+
       (c.supplement_clause&&!c.supplement_clause.startsWith("見下方")?`\n補充條款：${c.supplement_clause}`:"")))

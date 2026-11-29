@@ -1108,7 +1108,7 @@ def analyze(payload, progress=None, ctx=None):
     timing = {}
     fields = {}
     if payload.get("images"):
-        pages, fields = ocr_images(payload["images"][:1], engine, progress)  # 一次只分析一張照片（一份契約）
+        pages, fields = ocr_images(payload["images"][:5], engine, progress)  # 一份契約最多 5 頁，依上傳順序
         timing["ocr_ms"] = round((time.perf_counter() - t0) * 1000)
         if progress:
             progress("classify")
